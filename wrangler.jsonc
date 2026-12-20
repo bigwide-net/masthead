@@ -1,0 +1,70 @@
+// Masthead: copy this file to wrangler.local.jsonc (git ignores it), fill in your hosts, and always deploy with
+// `npx wrangler deploy -c wrangler.local.jsonc`. See README.md.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "masthead",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": [
+		"nodejs_compat",
+		// Every fetch to another server (the origin's files, feeds, recipients) goes to public addresses only.
+		"global_fetch_strictly_public"
+	],
+	"observability": {
+		"enabled": true
+	},
+	// The four files on your website's domain (SITE_HOST), and the Masthead host (MASTHEAD_HOST) as a custom domain.
+	// Uncomment and fill in:
+	// "routes": [
+	// 	{ "pattern": "acme.example.org/.well-known/host-meta.json", "zone_name": "acme.example.org" },
+	// 	{ "pattern": "acme.example.org/.well-known/about.md", "zone_name": "acme.example.org" },
+	// 	{ "pattern": "acme.example.org/.well-known/contact.vcf", "zone_name": "acme.example.org" },
+	// 	{ "pattern": "acme.example.org/.well-known/following.opml", "zone_name": "acme.example.org" },
+	// 	{ "pattern": "masthead.acme.example.org", "custom_domain": true }
+	// ],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "SITE",
+				"class_name": "Site"
+			}
+		]
+	},
+	"exports": {
+		"Site": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		}
+	},
+	// The editor's script is bundled from client/ before every deploy and wrangler dev.
+	"build": {
+		"command": "npm run build"
+	},
+	"assets": {
+		"directory": "./public"
+	},
+	// Email recipients of mentions (Cloudflare Email Service). Uncomment after `npx wrangler email sending enable <domain>`:
+	// "send_email": [{ "name": "EMAIL" }],
+	"r2_buckets": [
+		{
+			"binding": "FILES",
+			"bucket_name": "masthead-files"
+		}
+	],
+	"vars": {
+		// Your website's domain, e.g. acme.example.org.
+		"SITE_HOST": "",
+		// The host of the editor, the images and the mention endpoint, e.g. masthead.acme.example.org.
+		"MASTHEAD_HOST": "",
+		// Local development only: accept plain HTTP (wrangler dev).
+		"DEV_ALLOW_HTTP": "false",
+		// The sender of mention emails, on a domain onboarded for Cloudflare Email Sending, e.g. masthead@acme.example.org.
+		// Leave empty for no email recipients.
+		"MAIL_FROM": "",
+		// Optional sign-in with Cloudflare Access: the team domain (e.g. acme.cloudflareaccess.com) and the Application
+		// Audience (AUD) tag of the Access application for MASTHEAD_HOST. Set both or neither; see README.
+		"ACCESS_TEAM_DOMAIN": "",
+		"ACCESS_AUD": ""
+	}
+	// Secrets: BOOTSTRAP_SECRET (first setup, at least 16 characters), RECOVERY_SECRET (only to recover a lost passkey).
+}
