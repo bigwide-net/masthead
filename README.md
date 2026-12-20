@@ -15,11 +15,13 @@ Your domain's DNS must be on Cloudflare, with the website proxied, because Worke
 
 ## Deploy
 
-Masthead uses libraries from the PUPS repository, which has to sit next to it:
+Masthead uses libraries from the PUPS and lib repositories, which have to sit next to it:
 
 ```sh
 git clone https://github.com/bigwide-net/PUPS.git
+git clone https://github.com/bigwide-net/lib.git
 git clone https://github.com/bigwide-net/masthead.git
+(cd PUPS/lib/pups-core && npm install) && (cd PUPS/lib/pups-inbox && npm install)
 cd masthead
 npm install                      # links ../PUPS/lib/pups-core and pups-inbox
 cp wrangler.jsonc wrangler.local.jsonc
