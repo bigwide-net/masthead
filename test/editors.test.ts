@@ -29,6 +29,13 @@ const profileFields = async () => {
 }
 
 describe('Profile', () => {
+  it('explains name, title and summary with examples', async () => {
+    const { html } = await profileFields()
+    expect(html).toContain('<summary>Name, title or summary?</summary>')
+    expect(html).toContain('<td>The Acme Daily</td>')
+    expect(html).toContain('Who is behind the site')
+  })
+
   it('writes the properties the member changed, and keeps changes others made meanwhile', async () => {
     const { base } = await profileFields()
     // Someone else sets the title after the page was loaded.
@@ -124,11 +131,40 @@ describe('Feeds', () => {
     expect(await (await get('/feeds')).text()).toContain('1 warning')
   })
 
+  it('treats omitted layout as list and still warns for cards', async () => {
+    const links = ['list', 'cards'].map(layout => {
+      const href = `${SITE}/${layout}.rss`
+      origin.set(href, { headers: { 'content-type': 'application/rss+xml', ...CORS }, body: RSS() })
+      return { rel: FEED_REL, href, properties: { [PROP.layout]: layout } }
+    })
+    await writeFile(env, HOST_META, JSON.stringify({ links }), { etag: null, by: 'x' })
+    expect((await post('/feeds', { action: 'check' })).status).toBe(303)
+    const html = await (await get('/feeds')).text()
+    expect(html).toContain('✓ OK')
+    expect(html).not.toContain('layout “list”')
+    expect(html).toContain('The link says layout “cards”')
+  })
+
+  it('omits stale list warnings from saved checks on both feed screens', async () => {
+    const { site } = await import('../src/env')
+    const href = `${SITE}/news.rss`
+    await writeFile(env, HOST_META, JSON.stringify({ links: [{ rel: FEED_REL, href }] }), { etag: null, by: 'x' })
+    await site(env).saveLinkChecks([{ kind: 'feeds', href, checkedAt: Date.now(), ok: true, warnings: [
+      "The link says layout “list”, but the feed doesn't say so itself.", 'Other warning',
+    ] }], false)
+    const list = await (await get('/feeds')).text()
+    expect(list).toContain('1 warning, checked')
+    for (const html of [list, await (await post('/feeds', { action: 'edit', href })).text()]) {
+      expect(html).not.toContain('layout “list”')
+      expect(html).toContain('Other warning')
+    }
+  })
+
   it('warns where the link properties disagree with the feed', async () => {
     origin.set(`${SITE}/news.rss`, { headers: { 'content-type': 'application/rss+xml', ...CORS }, body: RSS('<cards:layout>cards</cards:layout>') })
     await writeFile(env, HOST_META, JSON.stringify({ links: [{ rel: FEED_REL, href: `${SITE}/news.rss`, properties: { [PROP.layout]: 'list' } }] }), { etag: null, by: 'x' })
     expect((await post('/feeds', { action: 'check' })).status).toBe(303)
-    expect(await (await get('/feeds')).text()).toContain('The link says layout “list”, but the feed says “cards”.')
+    expect(await (await get('/feeds')).text()).toContain('The feed says layout “cards”, but its link doesn')
   })
 
   it('keeps link properties it does not edit, and changes the order only', async () => {
@@ -146,6 +182,12 @@ describe('Feeds', () => {
     ])
     expect((await post('/feeds', { action: 'remove', href: `${SITE}/b.rss` })).status).toBe(303)
     expect((await readHostMeta(env))!.doc.links!.map(l => l.href)).toEqual(['https://example.com/', `${SITE}/a.rss`])
+  })
+
+  it('sets the posting mechanism with submissions, and drops the default layout and an orientation without cards', async () => {
+    await writeFile(env, HOST_META, JSON.stringify({ links: [{ rel: FEED_REL, href: `${SITE}/a.rss`, properties: { [PROP.layout]: 'list' } }] }), { etag: null, by: 'x' })
+    expect((await post('/feeds', { action: 'save', href: `${SITE}/a.rss`, title: 'A', type: '', access: '', posting: 'open', layout: 'list', orientation: 'portrait' })).status).toBe(303)
+    expect((await readHostMeta(env))!.doc.links![0]!.properties).toEqual({ [PROP.posting]: 'open', [PROP.postingVia]: 'feed-submissions' })
   })
 
   it('refuses an order that no longer matches the links', async () => {
@@ -228,6 +270,32 @@ describe('History', () => {
 })
 
 describe('Preview', () => {
+  it('shares the saved profile head with Overview and keeps the full text in Preview', async () => {
+    await writeFile(env, HOST_META, JSON.stringify({ properties: {
+      [`${NS}title`]: 'News & Notes', [`${NS}name`]: 'Ada', [`${NS}profile-type`]: 'publication',
+      [`${NS}avatar`]: `${SITE}/avatar.png`, [`${NS}banner`]: `${SITE}/cover.jpg`, [`${NS}summary`]: 'Weekly stories',
+    } }), { etag: null, by: 'x' })
+    const home = await (await get('/')).text()
+    const preview = await (await get('/preview')).text()
+    expect(home).toContain('SocialSpec Profile')
+    for (const html of [home, preview]) {
+      expect(html).toContain(`src="${SITE}/avatar.png"`)
+      expect(html).toContain(`src="${SITE}/cover.jpg"`)
+      expect(html).toContain('<h2>News &amp; Notes</h2>')
+      expect(html).toContain('Ada · @acme.example.org')
+      expect(html).toContain('publication</span>')
+    }
+    expect(home).not.toContain('Weekly stories')
+    expect(preview).toContain('Weekly stories')
+  })
+
+  it('keeps the overview usable when profile metadata is broken', async () => {
+    await writeFile(env, HOST_META, '{broken', { etag: null, by: 'x' })
+    const home = await get('/')
+    expect(home.status).toBe(200)
+    expect(await home.text()).toContain('<h2>acme.example.org</h2>')
+  })
+
   it('shows the stored profile, and links only web addresses', async () => {
     await writeFile(env, HOST_META, JSON.stringify({
       properties: { [`${NS}name`]: 'Acme <Inc>' },

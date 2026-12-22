@@ -18,13 +18,19 @@ const FEED_TYPES: [FeedType, string][] = [['application/rss+xml', 'RSS'], ['appl
 
 type Kind = Exclude<LinkKind, 'links'>
 
-/** The link properties the form edits, with their values; '' is "not set". */
+/** The link properties the form edits, with their values; '' is the default, which isn't stored. */
 const FEED_PROPS = [
   { name: 'access', uri: PROP.access, label: 'Access', options: [['', 'Public'], ['restricted', 'Restricted: only some domains'], ['personal', 'Personal: each domain its own version'], ['optional', 'Optional: a token changes it']] },
-  { name: 'posting', uri: PROP.posting, label: 'Posting', options: [['', 'Nobody posts'], ['open', 'Open: everybody may post'], ['restricted', 'Restricted: some domains may post']] },
-  { name: 'layout', uri: PROP.layout, label: 'Layout', options: [['', 'Not set'], ['cards', 'Cards'], ['list', 'List']] },
-  { name: 'orientation', uri: PROP.orientation, label: 'Card orientation', options: [['', 'Not set'], ['portrait', 'Portrait'], ['landscape', 'Landscape']] },
+  { name: 'posting', uri: PROP.posting, label: 'Submissions', options: [['', 'No external submissions'], ['open', 'Open: everybody may submit posts'], ['restricted', 'Restricted: some domains may submit posts']],
+    help: 'Whether other sites may submit posts to the feed (RFC-4).' },
+  { name: 'layout', uri: PROP.layout, label: 'Layout', options: [['', 'List'], ['cards', 'Cards']],
+    help: 'List: readers show the feed as regular posts. Cards: one photo or video per item, full-screen, with a grid of thumbnails (RFC-14).' },
+  { name: 'orientation', uri: PROP.orientation, label: 'Card orientation', options: [['', 'Not set'], ['portrait', 'Portrait'], ['landscape', 'Landscape']],
+    help: 'What the media are made for: a phone held upright, or a wide screen. Without it, readers decide from the items.', cardsOnly: true },
 ] as const
+
+/** The only posting mechanism Masthead knows: RFC-4. */
+const POSTING_VIA = 'feed-submissions'
 
 interface KindText {
   path: string
@@ -88,7 +94,7 @@ const inputOf = (kind: Kind, l: Link): LinkInput => ({
   title: l.titles?.default ?? '',
   otherTitles: otherTitles(l),
   type: l.type ?? (kind == 'pages' ? 'text/markdown' : ''),
-  props: Object.fromEntries(Object.entries(l.properties ?? {}).filter((e): e is [string, string] => typeof e[1] == 'string')),
+  props: Object.fromEntries(Object.entries(l.properties ?? {}).filter((e): e is [string, string] => typeof e[1] == 'string' && !(e[0] == PROP.layout && e[1] == 'list'))),
 })
 
 const PROP_NAMES: Record<Kind, [string, string][]> = {
@@ -106,13 +112,13 @@ function readInput(kind: Kind, form: FormData): { input: LinkInput; error?: stri
     if (input.type && !FEED_TYPES.some(([t]) => t == input.type)) return fail('Choose the type of the feed.')
     for (const p of FEED_PROPS) {
       const v = field(form, p.name)
+      // 'list' is the default: older forms and links may still say so.
+      if (p.name == 'layout' && v == 'list') continue
       if (!p.options.some(([o]) => o == v)) return fail(`Choose one of the values of ${p.label}.`)
       if (v) input.props[p.uri] = v
     }
-    const via = field(form, 'posting_via').toLowerCase()
-    if (via && !/^[a-z0-9-]+( [a-z0-9-]+)*$/.test(via)) return fail('Posting via is a list of mechanisms, separated by spaces, e.g. feed-submissions.')
-    if (via) input.props[PROP.postingVia] = via
-    if (input.props[PROP.posting] && !via) return fail('Posting needs a mechanism in “Posting via”, e.g. feed-submissions; readers ignore it otherwise.')
+    if (input.props[PROP.layout] != 'cards') delete input.props[PROP.orientation]
+    if (input.props[PROP.posting]) input.props[PROP.postingVia] = POSTING_VIA
   } else {
     input.type = 'text/markdown'
     if (field(form, 'hidden')) input.props[PROP.hidden] = 'true'
@@ -137,9 +143,8 @@ function linkForm(c: Ctx, kind: Kind, input: LinkInput, o: { adding: boolean; er
   const props = kind == 'feeds' ? `<fieldset>
 <legend>Link properties</legend>
 <p><label>Type ${select('type', input.type, [['', 'Not set'], ...FEED_TYPES])}</label></p>
-${FEED_PROPS.map(p => `<p><label>${p.label} ${select(p.name, input.props[p.uri] ?? '', p.options.map(([v, l]) => [v, l] as [string, string]))}</label></p>`).join('\n')}
-<p><label>Posting via <input name="posting_via" value="${h(input.props[PROP.postingVia] ?? '')}" placeholder="feed-submissions"></label></p>
-<p><small>Access, posting and the card layout repeat what the feed says itself (RFC-10, RFC-4, RFC-14), so readers know before they load it.</small></p>
+${FEED_PROPS.map(p => `<p${'cardsOnly' in p ? ' class="cards-only"' : ''}><label>${p.label} ${select(p.name, input.props[p.uri] ?? '', p.options.map(([v, l]) => [v, l] as [string, string]))}</label>${'help' in p ? `<br><small>${p.help}</small>` : ''}</p>`).join('\n')}
+<p><small>These repeat what the feed says itself (RFC-10, RFC-4, RFC-14), so readers know before they load it.</small></p>
 </fieldset>` : `<fieldset>
 <legend>Options</legend>
 <p><label><input type="checkbox" name="hidden" value="true"${input.props[PROP.hidden] ? ' checked' : ''}> Hidden: the page has its address, but isn't listed (e.g. an imprint the footer links to)</label></p>
@@ -160,17 +165,32 @@ ${props}
 </form>`, { member: c.member, current: t.path, status: o.error ? 400 : 200 })
 }
 
+// Checks stored before list became implicit contain plain text, not structured hints.
+// Drop only the obsolete messages until the next check replaces them.
+const defaultLayoutWarnings = new Set([
+  "The link says layout “list”, but the feed doesn't say so itself.",
+  "The feed says layout “list”, but its link doesn't. Set layout to “list”.",
+])
+
+async function savedChecks(env: Env, kind: Kind) {
+  const checks = (await site(env).linkChecks()).filter(check => check.kind == kind)
+  if (kind == 'feeds') {
+    for (const check of checks) check.warnings = check.warnings.filter(w => !defaultLayoutWarnings.has(w))
+  }
+  return new Map(checks.map(check => [check.href, check]))
+}
+
 function checkSummary(check: LinkCheck | undefined): string {
   if (!check) return '<small>Not checked yet.</small>'
   const head = check.ok ? (check.warnings.length ? `⚠ ${check.warnings.length} warning${check.warnings.length == 1 ? '' : 's'}` : '✓ OK') : `✗ ${h(check.reason ?? 'Failed')}`
-  return `<small>${head}, checked ${when(check.checkedAt)}</small>${check.warnings.length ? `<ul>${check.warnings.map(w => `<li>${h(w)}</li>`).join('')}</ul>` : ''}`
+  return `<small>${head}, checked ${when(check.checkedAt)}</small>${warnings(check.warnings)}`
 }
 
 const propSummary = (kind: Kind, l: Link) => {
   const p = l.properties ?? {}
   const parts = kind == 'feeds'
-    ? [FEED_TYPES.find(([t]) => t == l.type)?.[1], p[PROP.access] && `access: ${p[PROP.access]}`, p[PROP.posting] && `posting: ${p[PROP.posting]}`,
-      p[PROP.layout] && `layout: ${p[PROP.layout]}${p[PROP.orientation] ? `, ${p[PROP.orientation]}` : ''}`]
+    ? [FEED_TYPES.find(([t]) => t == l.type)?.[1], p[PROP.access] && `access: ${p[PROP.access]}`, p[PROP.posting] && `submissions: ${p[PROP.posting]}`,
+      p[PROP.layout] == 'cards' && `cards${p[PROP.orientation] ? `, ${p[PROP.orientation]}` : ''}`]
     : [p[PROP.homepage] && 'home page', p[PROP.hidden] && 'hidden']
   return parts.filter(Boolean).join(' · ')
 }
@@ -179,7 +199,7 @@ async function listPage(c: Ctx, kind: Kind, o: { message?: string; error?: strin
   const t = TEXT[kind]
   const hm = await readHostMeta(c.env)
   const links = hm ? linksOf(hm.doc, kind) : []
-  const checks = new Map((await site(c.env).linkChecks()).filter(x => x.kind == kind).map(x => [x.href, x]))
+  const checks = await savedChecks(c.env, kind)
   const rows = links.map((l, i) => {
     const href = l.href as string
     return `<li data-href="${h(href)}" draggable="true">
@@ -243,8 +263,7 @@ const linkPage = (kind: Kind) => (req: Request, s: Settings, env: Env) => signed
         const hints = r.info?.hints ?? {}
         if (r.access) input.props[PROP.access] = r.access
         if (hints.posting) input.props[PROP.posting] = hints.posting
-        if (hints.postingVia) input.props[PROP.postingVia] = hints.postingVia
-        if (hints.layout) input.props[PROP.layout] = hints.layout
+        if (hints.layout == 'cards') input.props[PROP.layout] = 'cards'
         if (hints.orientation) input.props[PROP.orientation] = hints.orientation
         const note = r.site ? `${r.site.title ?? r.site.url} links to this feed; it is the first one the page names.` : undefined
         return linkForm(c, kind, input, { adding: true, warnings: r.warnings, note })
@@ -280,7 +299,7 @@ const linkPage = (kind: Kind) => (req: Request, s: Settings, env: Env) => signed
       const hm = await readHostMeta(env)
       const link = hm && findLink(hm.doc, kind, href)
       if (!link) return listPage(c, kind, { error: `${href} isn't listed (anymore).` })
-      const check = (await site(env).linkChecks()).find(x => x.kind == kind && x.href == href)
+      const check = (await savedChecks(env, kind)).get(href)
       return linkForm(c, kind, inputOf(kind, link), { adding: false, warnings: check?.warnings })
     }
     case 'remove': return change(doc => removeLink(doc, kind, href), 'removed')

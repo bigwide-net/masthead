@@ -34,6 +34,23 @@ export const PROFILE_FIELDS: PropertyField[] = [
 ]
 
 export const AVATAR = `${NS}avatar`
+/** How readers show the avatar (RFC-15, Avatar shape). `rounded` is the default and isn't stored. */
+export const AVATAR_SHAPE = `${NS}avatar-shape`
+export const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const
+export type AvatarShape = typeof AVATAR_SHAPES[number]
+export const isAvatarShape = (v: unknown): v is AvatarShape => (AVATAR_SHAPES as readonly unknown[]).includes(v)
+
+/** The avatar's shape as readers see it: an unknown or missing value is `rounded`. */
+export function avatarShape(doc: HostMeta | undefined): AvatarShape {
+  const v = doc?.properties?.[AVATAR_SHAPE]?.toLowerCase()
+  return isAvatarShape(v) ? v : 'rounded'
+}
+
+/** Sets the shape in the properties; the default removes it. */
+export function setAvatarShape(props: Record<string, string | null>, shape: AvatarShape) {
+  if (shape == 'rounded') delete props[AVATAR_SHAPE]
+  else props[AVATAR_SHAPE] = shape
+}
 export const BANNER = `${NS}banner`
 
 export type ProfileValues = Partial<Record<PropertyField['key'], string>>

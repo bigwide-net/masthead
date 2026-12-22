@@ -33,8 +33,11 @@ const HINTS: [keyof FeedHints, string, string][] = [
 export function disagreements(props: Record<string, string | null> | undefined, hints: FeedHints): string[] {
   const out: string[] = []
   for (const [key, uri, label] of HINTS) {
-    const link = props?.[uri] ?? undefined, feed = hints[key]
-    if (link == feed || key == 'orientation' && !link && !feed) continue
+    // List is the default. Only cards needs an explicit layout declaration.
+    const normalize = (value: string | null | undefined) =>
+      key == 'layout' && value != 'cards' ? undefined : value ?? undefined
+    const link = normalize(props?.[uri]), feed = normalize(hints[key])
+    if (link == feed) continue
     if (!link) out.push(`The feed says ${label} “${feed}”, but its link doesn't. Set ${label} to “${feed}”.`)
     else if (!feed) out.push(`The link says ${label} “${link}”, but the feed doesn't say so itself.`)
     else out.push(`The link says ${label} “${link}”, but the feed says “${feed}”.`)

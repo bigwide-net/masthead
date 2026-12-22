@@ -56,5 +56,35 @@ export function resizeCrop(region: CropRegion, sw: number, ratio: number, width:
   return { sx: west ? ax : ax - w, sy: north ? ay : ay - h, sw: w, sh: h };
 }
 
+/** An image `width` × `height` with a border of `fraction` of its longer side on each side: the size of the padded
+ *  image and where the image goes, scaled down if needed to stay within `maxSide` and `maxArea`. */
+export function paddedSize(width: number, height: number, fraction: number, maxSide = 12_000, maxArea = 16_000_000) {
+  const pad = fraction * Math.max(width, height), w = width + 2 * pad, h = height + 2 * pad
+  const scale = Math.min(1, maxSide / w, maxSide / h, Math.sqrt(maxArea / (w * h)))
+  return { width: Math.round(w * scale), height: Math.round(h * scale), x: Math.round(pad * scale), y: Math.round(pad * scale), scale }
+}
+
 /** A square of `side` pixels. */
 export const square = (side: number): ImageSize => ({ width: side, height: side });
+
+/** The aspect ratio (width / height) of an SVG from its root's attributes: the viewBox, else width and height in the
+ *  same unit. Undefined if they don't say. */
+export function svgRatio(width: string | null, height: string | null, viewBox: string | null): number | undefined {
+  const box = viewBox?.trim().split(/[\s,]+/).map(Number)
+  if (box?.length == 4 && box[2]! > 0 && box[3]! > 0) return box[2]! / box[3]!
+  const length = (v: string | null) => /^\s*([\d.]+(?:e[+-]?\d+)?)\s*(px|pt|pc|mm|cm|in|)\s*$/i.exec(v ?? '')
+  const w = length(width), h = length(height)
+  // A number without a unit is in pixels.
+  const unit = (m: RegExpExecArray) => m[2]!.toLowerCase() || 'px'
+  if (w && h && unit(w) == unit(h) && Number(w[1]) > 0 && Number(h[1]) > 0) return Number(w[1]) / Number(h[1])
+}
+
+/** The size an SVG of aspect ratio `aspect` is drawn at, so that the largest part of the target's `ratio` is
+ *  `cropWidth` wide, within the browsers' canvas limits. */
+export function rasterSize(aspect: number, ratio: number, cropWidth: number, maxSide = 8192, maxArea = 16_000_000): ImageSize {
+  let width = aspect >= ratio ? cropWidth / ratio * aspect : cropWidth, height = width / aspect
+  const shrink = Math.min(1, maxSide / width, maxSide / height, Math.sqrt(maxArea / (width * height)))
+  width *= shrink
+  height *= shrink
+  return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) }
+}

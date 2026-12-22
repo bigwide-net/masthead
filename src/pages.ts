@@ -1,8 +1,11 @@
+import type { HostMeta } from './hostmeta'
+import { AVATAR, avatarShape, BANNER, profileValues } from './profile'
+import { icon, type Icon } from './icons'
 import type { Settings } from './env'
 import type { Member, Permission } from './site'
 
 /**
- * The editor's HTML: plain semantic markup without classes or inline styles. The look comes from
+ * The editor's HTML: semantic markup without inline styles. The look comes from
  * /assets/masthead.css, the passkey ceremonies from /assets/masthead.js (both in public/). Without the script, nothing
  * that needs a passkey works; the pages say so.
  */
@@ -12,7 +15,7 @@ export const escapeHtml = (s: string) =>
 const h = escapeHtml
 
 /** The editor's pages, each shown to members who may use it. */
-const NAV: [string, string, Permission?][] = [['/', 'Overview'], ['/profile', 'Profile', 'profile'], ['/images', 'Images', 'profile'],
+const NAV: [string, Icon, Permission?][] = [['/', 'Overview'], ['/profile', 'Profile', 'profile'], ['/images', 'Images', 'profile'],
   ['/feeds', 'Feeds', 'feeds'], ['/pages', 'Pages', 'pages'], ['/links', 'Links', 'profile'], ['/blogroll', 'Blog roll', 'blogroll'],
   ['/contact', 'Contact', 'profile'], ['/mentions', 'Mentions', 'mentions'], ['/people', 'People'], ['/history', 'History'], ['/preview', 'Preview']]
 
@@ -26,25 +29,28 @@ export interface PageOptions {
 }
 
 export function page(s: Settings, title: string, body: string, o: PageOptions = {}): Response {
-  const nav = o.member ? `<nav aria-label="Masthead">
+  const nav = o.member ? `<button id="menu" hidden aria-controls="navigation" aria-expanded="false">${icon('Menu')} Menu</button>
+<nav id="navigation" aria-label="Masthead">
 <ul>
 ${NAV.filter(([, , p]) => !p || o.member!.permissions.includes(p))
-    .map(([href, label]) => `<li><a href="${href}"${href == o.current ? ' aria-current="page"' : ''}>${label}</a></li>`).join('\n')}
+    .map(([href, label]) => `<li><a href="${href}"${href == o.current ? ' aria-current="page"' : ''}>${icon(label)}${label}</a></li>`).join('\n')}
 </ul>
-<form method="post" action="/logout"><p><a href="/account"${o.current == '/account' ? ' aria-current="page"' : ''}>${h(o.member.name)}</a> · <button>Sign out</button></p></form>
+<form method="post" action="/logout"><p><a href="/account"${o.current == '/account' ? ' aria-current="page"' : ''}>${icon('Account')}${h(o.member.name)}</a>  <button>Sign out</button></p></form>
 </nav>` : ''
   return new Response(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <title>${h(title)} · Masthead</title>
+<link rel="icon" href="/assets/sail.svg">
 <link rel="stylesheet" href="/assets/masthead.css">
 </head>
 <body>
 <header>
-<p>Masthead for <strong>${h(s.siteHost)}</strong></p>
+<a class="brand" href="/"><img src="/assets/sail.svg" width="39" height="39" alt="">Masthead</a>
+${o.current === '/' ? '' : `<strong class="host">${h(s.siteHost)}</strong>`}
 ${nav}
 </header>
 <main>
@@ -60,7 +66,7 @@ ${body}
       'cache-control': 'no-store',
       'x-frame-options': 'DENY',
       'x-content-type-options': 'nosniff',
-      'referrer-policy': 'no-referrer',
+      'referrer-policy': 'same-origin',
       'cross-origin-opener-policy': 'same-origin',
       'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data: blob:; connect-src 'self'; " +
         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -215,28 +221,62 @@ export interface OverviewOptions {
   canImport: boolean
 }
 
-const fileRow = (f: FileState) => `<tr>
-<th scope="row"><a href="${h(f.url)}">${h(f.path)}</a></th>
-<td>${f.stored ? `In Masthead since ${when(f.stored.uploaded)}`
-    : f.origin?.ok ? 'Served by your website, not imported yet'
-    : `Missing: ${h(f.origin?.reason ?? 'unknown')}`}</td>
-</tr>`
+const fileLabels: Record<string, [string, Icon]> = {
+  'host-meta.json': ['Site profile', 'Profile'],
+  'about.md': ['About', 'Pages'],
+  'contact.vcf': ['Contact', 'Contact'],
+  'following.opml': ['Blog roll', 'Blog roll'],
+}
 
-export function overviewPage(s: Settings, member: Member, files: FileState[], o: OverviewOptions): Response {
+function fileRow(f: FileState) {
+  const [name, symbol] = fileLabels[f.path.split('/').pop()!] ?? [f.path, 'Pages']
+  const state = f.stored ? 'stored' : f.origin?.ok ? 'origin' : 'missing'
+  const badge = f.stored ? `${icon('Check')} In Masthead` : f.origin?.ok ? 'On your site' : `${icon('Missing')} Missing`
+  const detail = f.stored ? `Since ${when(f.stored.uploaded)}` : f.origin?.ok ? 'Not imported yet'
+    : h(f.origin?.reason ?? 'File unavailable')
+  return `<li>
+<a href="${h(f.url)}"><span class="symbol">${icon(symbol)}</span>
+<span>${h(name)} ${icon('External')}<small>${h(f.path)}</small></span></a>
+<div><span class="badge ${state}">${badge}</span><small>${detail}</small></div>
+</li>`
+}
+
+/** Shared identity block for the overview and the full reader preview. */
+export function profileHead(s: Settings, doc?: HostMeta, actions = '') {
+  const p = profileValues(doc)
+  const image = (key: string) => {
+    const url = doc?.properties?.[key]
+    return typeof url === 'string' && /^https:\/\//i.test(url) ? h(url) : ''
+  }
+  const banner = image(BANNER), avatar = image(AVATAR)
+  const author = p.title && p.name && p.name !== p.title ? h(p.name) + ' · ' : ''
+  return `<header class="profile-head">
+<div class="cover">${banner ? `<img src="${banner}" alt="">` : ''}</div>
+<div class="identity">
+${avatar ? `<img class="avatar" data-shape="${avatarShape(doc)}" src="${avatar}" alt="">` : ''}
+${actions ? `<div class="profile-actions">${actions}</div>` : ''}
+<div class="profile-title"><h2>${h(p.title || p.name || s.siteHost)}</h2>
+${p.profileType ? `<span class="badge">${h(p.profileType)}</span>` : ''}</div>
+${p.title || p.name ? `<p>${author}@${h(s.siteHost)}</p>` : ''}
+</div>
+</header>`
+}
+
+export function overviewPage(s: Settings, member: Member, files: FileState[], o: OverviewOptions, profile?: HostMeta): Response {
   const importable = files.filter(f => !f.stored && f.origin?.ok).length
-  return page(s, 'Overview', `<h1>${o.welcome || o.joined ? `Welcome, ${h(member.name)}` : 'Overview'}</h1>
+  const actions = `${member.permissions.includes('profile') ? `<a href="/profile">${icon('Edit')} Edit profile</a>` : ''}
+<a href="/preview">${icon('Preview')} Preview</a>`
+  return page(s, 'Overview', `<h1>${o.welcome || o.joined ? `Welcome, ${h(member.name)}` : 'SocialSpec Profile'}</h1>
 ${o.welcome ? status('Masthead is set up, and you are its first admin.') : ''}
 ${o.joined ? status('You are a member now. You sign in with the passkey you just made.') : ''}
 ${(o.messages ?? []).map(m => status(m)).join('\n')}
-<section>
-<h2>The files on ${h(s.siteHost)}</h2>
-<p>Masthead serves these files for your website. While it has no copy of one, your website's own file is served, if it has one.</p>
-<table>
-<thead><tr><th scope="col">File</th><th scope="col">State</th></tr></thead>
-<tbody>
+${profileHead(s, profile, actions)}
+<section class="files">
+<h2>Profile files</h2>
+<p>Masthead serves the files you save here. Your website still serves any files you haven’t imported.</p>
+<ul>
 ${files.map(fileRow).join('\n')}
-</tbody>
-</table>
+</ul>
 ${importable && o.canImport ? `<form method="post" action="/import">
 <p>Take over the ${importable == 1 ? 'file' : `${importable} files`} your website serves now, so you can edit ${importable == 1 ? 'it' : 'them'} here.</p>
 <p><button>Import from your website</button></p>

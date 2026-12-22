@@ -268,7 +268,7 @@ ${alert(error)}
 <form method="post" action="/invite">
 <input type="hidden" name="join" value="${h(join)}">
 ${passkeyCreate(options, member ? 'Create the passkey' : 'Create a passkey and join')}
-</form>`, { status: error ? 400 : 200, headers: { 'referrer-policy': 'no-referrer' } })
+</form>`, { status: error ? 400 : 200, headers: { 'referrer-policy': 'same-origin' } })
 }
 
 /** /invite?t=…: the page of an invitation or passkey link. Works without a session. */

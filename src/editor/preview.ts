@@ -5,8 +5,8 @@ import { readHostMeta } from '../hostmeta'
 import { methodNotAllowed } from '../http'
 import { linksOf, linkTitle, PROP } from '../links'
 import { blogroll, parseOpml } from '../opml'
-import { escapeHtml as h, extLink, jsonScript, page } from '../pages'
-import { AVATAR, BANNER, profileValues } from '../profile'
+import { escapeHtml as h, extLink, jsonScript, page, profileHead } from '../pages'
+import { profileValues } from '../profile'
 import { contactForm, parseVcard } from '../vcard'
 import { signedIn } from './common'
 import { shownLink } from './sitelinks'
@@ -18,13 +18,11 @@ import { FOLLOWING } from './blogroll'
  * it. Feeds that need an identity are marked: pages for visitors leave them out (RFC-15).
  */
 
-const httpsUrl = (v: unknown) => typeof v == 'string' && /^https:\/\//i.test(v) ? v : undefined
-
 export const preview = (req: Request, s: Settings, env: Env) => signedIn(req, s, env, undefined, async c => {
   if (req.method != 'GET' && req.method != 'HEAD') return methodNotAllowed('GET').response()
   const hm = await readHostMeta(env)
   const p = profileValues(hm?.doc)
-  const avatar = httpsUrl(hm?.doc.properties?.[AVATAR]), banner = httpsUrl(hm?.doc.properties?.[BANNER])
+  const details = [p.profileType ? '' : 'Person (not set)', p.language, p.themeColor && 'Theme color ' + p.themeColor].filter(Boolean)
   const about = await readText(env, ABOUT)
   const vcf = await readText(env, CONTACT)
   const card = vcf ? contactForm(parseVcard(vcf.text)) : undefined
@@ -46,17 +44,12 @@ export const preview = (req: Request, s: Settings, env: Env) => signedIn(req, s,
   ] : []
 
   return page(s, 'Preview', `<h1>Preview</h1>
-<p>What readers show for <strong>${h(s.siteHost)}</strong>, from the files in Masthead.</p>
-<article aria-label="Profile">
-${banner ? `<img src="${h(banner)}" alt="" width="1000" height="200">` : ''}
-<header>
-${avatar ? `<img src="${h(avatar)}" alt="" width="96" height="96">` : ''}
-<h2>${h(p.name || s.siteHost)}</h2>
-${p.title ? `<p><strong>${h(p.title)}</strong></p>` : ''}
+<article aria-label="SocialSpec Profile">
+${profileHead(s, hm?.doc)}
+<div class="profile-body">
 ${p.summary ? `<p>${h(p.summary)}</p>` : ''}
 ${siteLinks.length ? `<ul aria-label="Links">${siteLinks.slice(0, 20).map(l => `<li>${shownLink(l)}</li>`).join('')}</ul>` : ''}
-<p><small>${h(p.profileType || 'person (not set)')}${p.language ? ` · ${h(p.language)}` : ''}${p.themeColor ? ` · theme color ${h(p.themeColor)}` : ''}</small></p>
-</header>
+${details.length ? `<small>${details.map(h).join(' · ')}</small>` : ''}
 <section>
 <h3>Feeds</h3>
 ${feeds.length ? `<ul>${feeds.map(l => `<li>${extLink(l.href as string, linkTitle(l))}${l.properties?.[PROP.access] ? ` <small>(${h(l.properties[PROP.access]!)}: not shown to visitors)</small>` : ''}</li>`).join('')}</ul>` : '<p>No feeds.</p>'}
@@ -78,5 +71,6 @@ ${contactItems.length ? `${card!.name ? `<p>${h(card!.name)}${card!.org && card!
 <h3>Blog roll</h3>
 ${roll.length ? `<ul>${roll.map(e => `<li>${extLink(e.siteUrl ?? e.feedUrl!, e.title)}</li>`).join('')}</ul>` : '<p>The blog roll is empty.</p>'}
 </section>
+</div>
 </article>`, { member: c.member, current: '/preview' })
 })

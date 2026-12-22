@@ -1,6 +1,6 @@
 /** Ported from Downread (frontend/src/utils/image-crop.test.ts). */
 import { describe, expect, test } from 'vitest'
-import { centerCrop, croppedImageType, moveCrop, resizeCrop, square } from '../client/crop-math'
+import { centerCrop, croppedImageType, moveCrop, paddedSize, rasterSize, resizeCrop, square, svgRatio } from '../client/crop-math'
 
 test('cuts the centered square out of wide, tall and square images', () => {
   expect(centerCrop(800, 600, 1)).toEqual({ sx: 100, sy: 0, sw: 600, sh: 600 })
@@ -54,4 +54,28 @@ describe('the crop tool', () => {
     expect(resizeCrop({ sx: 0, sy: 0, sw: 200, sh: 200 }, 400, 1, 1000, 600, 'center')).toEqual({ sx: 0, sy: 0, sw: 400, sh: 400 })
     expect(resizeCrop(square200, 2000, 1, 1000, 600, 'center')).toEqual({ sx: 0, sy: 0, sw: 600, sh: 600 })
   })
+})
+
+test('reads the aspect ratio of an SVG from its viewBox, else from width and height in one unit', () => {
+  expect(svgRatio('10', '10', '0 0 200 100')).toBe(2)
+  expect(svgRatio('30mm', '10mm', null)).toBe(3)
+  expect(svgRatio('300', '100px', null)).toBe(3)
+  expect(svgRatio('100%', '100%', null)).toBeUndefined()
+  expect(svgRatio('10mm', '10px', null)).toBeUndefined()
+  expect(svgRatio(null, null, '0 0 0 10')).toBeUndefined()
+})
+
+test('draws an SVG large enough for the target, within canvas limits', () => {
+  // A square logo for the avatar: 1600 × 1600.
+  expect(rasterSize(1, 1, 1600)).toEqual({ width: 1600, height: 1600 })
+  // A wide logo for the 5:1 banner, wider than that: its full height gives a 5000 wide part.
+  expect(rasterSize(10, 5, 5000)).toEqual({ width: 8192, height: 819 })
+  // A square logo for the banner: 5000 × 5000 is above 16 megapixels.
+  expect(rasterSize(1, 5, 5000)).toEqual({ width: 4000, height: 4000 })
+})
+
+test('pads an image by a share of its longer side, within canvas limits', () => {
+  expect(paddedSize(1000, 500, 0.25)).toEqual({ width: 1500, height: 1000, x: 250, y: 250, scale: 1 })
+  // 8000 × 8000 with a 25 % border is 12000 × 12000, above 16 megapixels: scaled to 4000 × 4000.
+  expect(paddedSize(8000, 8000, 0.25)).toMatchObject({ width: 4000, height: 4000, x: 667, y: 667 })
 })

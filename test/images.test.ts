@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { writeFile } from '../src/files'
 import { HOST_META, readHostMeta } from '../src/hostmeta'
 import { imageInfo } from '../src/imageinfo'
-import { AVATAR, BANNER } from '../src/profile'
-import { call, MASTHEAD, setupAdmin } from './helpers'
+import { AVATAR, AVATAR_SHAPE, BANNER } from '../src/profile'
+import { call, MASTHEAD, mockOrigin, setupAdmin } from './helpers'
 
 const u32 = (n: number) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255]
 const le16 = (n: number) => [n & 255, n >> 8]
@@ -52,6 +52,7 @@ interface Upload {
   cropped?: Uint8Array
   original?: Uint8Array
   crop?: object
+  shape?: string
 }
 
 const upload = (u: Upload) => {
@@ -60,6 +61,7 @@ const upload = (u: Upload) => {
   form.append('crop', JSON.stringify(u.crop ?? { sx: 200, sy: 0, sw: 1200, sh: 1200 }))
   if (u.cropped !== undefined) form.append('cropped', new Blob([u.cropped]), 'cropped')
   if (u.original) form.append('original', new Blob([u.original]), 'original')
+  if (u.shape) form.append('shape', u.shape)
   return call('/images', { method: 'POST', body: form, headers: { origin: MASTHEAD }, cookie })
 }
 
@@ -158,5 +160,33 @@ describe('profile images', () => {
     await writeFile(env, HOST_META, JSON.stringify({ properties: { [AVATAR]: 'https://cdn.example/a.png' } }), { etag: null, by: 'x' })
     expect((await upload({ cropped: png(800, 800), original: png(1600, 1200) })).status).toBe(200)
     expect(await property(AVATAR)).toMatch(/^https:\/\/masthead\.acme\.example\.org\/images\//)
+  })
+})
+
+describe('avatar shape', () => {
+  // The overview reads the site's files from the origin.
+  beforeEach(mockOrigin)
+  const saveShape = (shape: string) =>
+    call('/images', { method: 'POST', body: new URLSearchParams({ action: 'shape', shape }), headers: { origin: MASTHEAD }, cookie })
+
+  it('saves the shape, and removes it for the default', async () => {
+    expect((await saveShape('circle')).status).toBe(303)
+    expect(await property(AVATAR_SHAPE)).toBe('circle')
+    expect(await (await call('/images', { cookie })).text()).toContain('value="circle" checked')
+    expect((await saveShape('rounded')).status).toBe(303)
+    expect(await property(AVATAR_SHAPE)).toBeUndefined()
+    expect(await (await call('/images', { cookie })).text()).toContain('value="rounded" checked')
+    expect((await saveShape('hexagon')).status).toBe(400)
+  })
+
+  it('sets the shape chosen with a new avatar, and shows it in the profile', async () => {
+    expect((await upload({ cropped: png(800, 800), original: png(1600, 1200), shape: 'square' })).status).toBe(200)
+    expect(await property(AVATAR_SHAPE)).toBe('square')
+    expect(await (await call('/', { cookie })).text()).toMatch(/<img class="avatar" data-shape="square"/)
+  })
+
+  it('treats an unknown shape as rounded', async () => {
+    await writeFile(env, HOST_META, JSON.stringify({ properties: { [AVATAR]: 'https://cdn.example/a.png', [AVATAR_SHAPE]: 'Hexagon' } }), { etag: null, by: 'x' })
+    expect(await (await call('/', { cookie })).text()).toContain('data-shape="rounded"')
   })
 })

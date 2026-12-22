@@ -34,8 +34,11 @@ describe('setup', () => {
     const html = await welcome.text()
     expect(welcome.status).toBe(200)
     expect(html).toContain('Welcome, Ada')
-    expect(html).toContain('Masthead for <strong>acme.example.org</strong>')
+    expect(html).toContain('<h2>acme.example.org</h2>')
     expect(welcome.headers.get('content-security-policy')).toContain("script-src 'self'")
+    // With no-referrer, browsers send `Origin: null` with form posts, which the origin check refuses.
+    expect(welcome.headers.get('referrer-policy')).toBe('same-origin')
+    expect(html).toContain('<meta name="referrer" content="same-origin">')
     expect((await call('/setup')).status).toBe(404)
     expect((await call('/setup', form({ step: 'secret', secret: 'test-bootstrap-secret', name: 'Eve' }))).status).toBe(404)
   })
@@ -139,9 +142,9 @@ describe('the overview and the import', () => {
     origin.set(`${SITE}/.well-known/contact.vcf`, { body: '<html>Not found</html>', headers: { 'content-type': 'text/html; charset=utf-8' } })
 
     const page = await (await call('/', { cookie })).text()
-    expect(page).toContain('Served by your website, not imported yet')
-    expect(page).toContain('Missing: your website answers with a web page, not the file')
-    expect(page).toContain("Missing: your website doesn&#39;t have this file")
+    expect(page).toContain('On your site</span><small>Not imported yet')
+    expect(page).toContain('Missing</span><small>your website answers with a web page, not the file')
+    expect(page).toContain("Missing</span><small>your website doesn&#39;t have this file")
     expect(page).toContain('Take over the 2 files your website serves now')
 
     const res = await call('/import', { ...form({}), cookie })

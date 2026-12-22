@@ -192,3 +192,12 @@ for (const list of document.querySelectorAll<HTMLOListElement>('ol[data-sortable
 }
 
 initCropper()
+
+/** Without scripting the navigation stays visible at every width. */
+const menu = document.getElementById('menu')
+if (menu) {
+  menu.hidden = false
+  menu.addEventListener('click', () => {
+    menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'))
+  })
+}

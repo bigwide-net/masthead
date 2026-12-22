@@ -40,7 +40,7 @@ Then open `https://<MASTHEAD_HOST>/setup`, enter the bootstrap secret and your n
 | Page | What it changes |
 | --- | --- |
 | **Profile** | The site properties of `host-meta.json` (kind of site, name, title, summary, theme color, language), and the text of `about.md` with a live preview. The front matter of `about.md` stays as it is. Only the fields you changed are written, so two people editing different fields don't overwrite each other. |
-| **Images** | The avatar (square) and the banner (5:1), cropped in the browser: drag the frame and its corners, or use the arrow keys and + and −. Masthead keeps the original, so you can change the crop later. |
+| **Images** | The avatar (square) and the banner (5:1), cropped in the browser: drag the frame and its corners, or use the arrow keys and + and −. Masthead keeps the original, so you can change the crop later. The avatar's shape (RFC-15: circle, rounded or as it is) tells readers how to show it. |
 | **Feeds** | The feed links. Paste a feed's address, or a website's: Masthead takes the first feed the page links to, whatever its format; add further feeds by their own address. Type, title and the link properties (access, posting, card layout) come prefilled from the feed. Order by drag and drop or Up and Down. |
 | **Pages** | Links to Markdown pages your CMS publishes. Masthead asks for `text/markdown` and refuses HTML. Titles in several languages, hidden, home page. |
 | **Links** | Web links (a shop, a donation page) and profile links to other domains (e.g. "Run by: club.example.org"), which readers show below the summary. One list, with labels in several languages. |

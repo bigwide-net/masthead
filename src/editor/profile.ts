@@ -27,12 +27,32 @@ interface FormState {
 }
 
 const HINTS: Partial<Record<keyof Values, string>> = {
-  name: 'The name of the organization or publication, as readers show it.',
-  title: 'A short line under the name, e.g. what the site is about.',
-  summary: 'One or two sentences for profile cards and search.',
+  name: 'Who is behind the site: a person or an organization, e.g. Jane Doe or Acme Inc.',
+  title: "The site's own name, if it isn't the owner's, e.g. Jane's Notes or The Acme Daily. Readers show it as the profile's name. Leave it empty if the site goes by its owner's name.",
+  summary: 'One line about the site, e.g. Notes on gardening and slow travel.',
   themeColor: 'A hex color like #b0412e, for readers that color the profile.',
   language: 'The main language of the site, e.g. en, de or pt-BR.',
 }
+
+/** Examples of name, title and summary, by kind of site. */
+const EXAMPLES: [kind: string, name: string, title: string, summary: string][] = [
+  ['A personal blog', 'Jane Doe', "Jane's Notes", 'Notes on gardening and slow travel.'],
+  ['A person, no separate title', 'Jane Doe', '', 'Gardener and travel writer in Lisbon.'],
+  ['A newspaper', 'Acme Media', 'The Acme Daily', 'News from the Acme valley, every morning.'],
+  ["A company's website", 'Acme Inc.', '', 'We make garden tools that last.'],
+  ["A club's forum", "Acme Hikers' Club", 'Acme Hiking Forum', 'Trails, tours and gear for hikers in the Acme valley.'],
+]
+
+const examples = `<details>
+<summary>Name, title or summary?</summary>
+<p>The <strong>name</strong> says who is behind the site, the <strong>title</strong> what the site itself is called. Readers show the title as the profile's name, and fall back to the name, then to the domain. A tagline or a description is neither: it goes into the <strong>summary</strong>.</p>
+<table>
+<thead><tr><th>Site</th><th>Name</th><th>Title</th><th>Summary</th></tr></thead>
+<tbody>
+${EXAMPLES.map(([kind, name, title, summary]) => `<tr><td>${h(kind)}</td><td>${h(name)}</td><td>${title ? h(title) : '<small>(empty)</small>'}</td><td>${h(summary)}</td></tr>`).join('\n')}
+</tbody>
+</table>
+</details>`
 
 function profilePage(c: Ctx, f: FormState): Response {
   const input = (key: keyof Values) => {
@@ -53,6 +73,7 @@ ${alert(f.conflict)}
 <form method="post" action="/profile">
 <fieldset>
 <legend>Site properties (host-meta.json)</legend>
+${examples}
 ${PROFILE_FIELDS.map(p => input(p.key)).join('\n')}
 <p><small>The avatar and the banner are set on the <a href="/images">Images</a> page. Empty fields are removed, so readers use their defaults.</small></p>
 </fieldset>

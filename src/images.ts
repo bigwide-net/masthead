@@ -2,7 +2,7 @@ import { HttpError, randomToken } from 'pups-core'
 import type { Env, Settings } from './env'
 import { readHostMeta, updateHostMeta } from './hostmeta'
 import { imageInfo, type ImageInfo } from './imageinfo'
-import { AVATAR, BANNER } from './profile'
+import { AVATAR, type AvatarShape, BANNER, setAvatarShape } from './profile'
 
 /**
  * The profile images (RFC-15 `avatar` and `banner`). The browser crops them (client/cropper.ts) and sends both the
@@ -126,6 +126,8 @@ export interface Upload {
   crop: CropRegion
   /** A new original; without it, the crop is changed and the current original stays. */
   original?: Uint8Array
+  /** For the avatar: the shape chosen with it, set in the same change of host-meta.json. */
+  shape?: AvatarShape
 }
 
 /**
@@ -167,6 +169,7 @@ export async function storeImage(s: Settings, env: Env, u: Upload, by: string): 
       const props = doc.properties ??= {}
       replaced = props[spec.property]
       props[spec.property] = url
+      if (u.slot == 'avatar' && u.shape) setAvatarShape(props, u.shape)
     }, by)
   } catch (e) {
     await env.FILES.delete(written)

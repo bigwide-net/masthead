@@ -5,6 +5,7 @@ import { signedIn } from './editor/common'
 import { type Env, type Settings, site } from './env'
 import { fetchFromOrigin, importFromOrigin, SITE_FILES } from './files'
 import { checkOrigin, field, LIMITS, methodNotAllowed, readForm, seeOther } from './http'
+import { HOST_META, type HostMeta, InvalidHostMeta, parseHostMeta } from './hostmeta'
 import * as ui from './pages'
 import type { Member } from './site'
 
@@ -155,21 +156,32 @@ export async function logout(req: Request, s: Settings, env: Env): Promise<Respo
 }
 
 /** The state of the four files: Masthead's copy, or what the website serves. */
-async function fileStates(s: Settings, env: Env): Promise<ui.FileState[]> {
-  return Promise.all(Object.entries(SITE_FILES).map(async ([path, key]) => {
+async function renderOverview(s: Settings, env: Env, member: Member, options: ui.OverviewOptions) {
+  let profile: HostMeta | undefined
+  const files = await Promise.all(Object.entries(SITE_FILES).map(async ([path, key]) => {
     const url = s.siteOrigin + path
-    const obj = await env.FILES.head(key)
+    const metadata = key === HOST_META ? await env.FILES.get(key) : null
+    const obj = key === HOST_META ? metadata : await env.FILES.head(key)
+    if (metadata) {
+      try {
+        profile = parseHostMeta(await metadata.text())
+      } catch (error) {
+        // Keep the overview and History accessible even with broken metadata.
+        if (!(error instanceof InvalidHostMeta)) throw error
+      }
+    }
     if (obj) return { path, url, stored: { uploaded: obj.uploaded, by: obj.customMetadata?.by ?? '' } }
     const f = await fetchFromOrigin(s, key)
     return { path, url, origin: f.ok ? { ok: true as const } : { ok: false as const, reason: f.reason } }
   }))
+  return ui.overviewPage(s, member, files, options, profile)
 }
 
 /** /: the overview. */
 export const overview = (req: Request, s: Settings, env: Env) => signedIn(req, s, env, undefined, async ({ member }) => {
   await site(env).ensureCheckAlarm()
   if (req.method != 'GET' && req.method != 'HEAD') return methodNotAllowed('GET').response()
-  return ui.overviewPage(s, member, await fileStates(s, env), {
+  return renderOverview(s, env, member, {
     welcome: new URL(req.url).searchParams.has('welcome'), joined: new URL(req.url).searchParams.has('joined'), canImport: member.permissions.includes('settings'),
   })
 })
@@ -183,5 +195,5 @@ export const importFiles = (req: Request, s: Settings, env: Env) => signedIn(req
     const reason = await importFromOrigin(s, env, key, member.id)
     messages.push(reason ? `${path} was not imported: ${reason}.` : `${path} was imported.`)
   }
-  return ui.overviewPage(s, member, await fileStates(s, env), { messages, canImport: true })
+  return renderOverview(s, env, member, { messages, canImport: true })
 })
