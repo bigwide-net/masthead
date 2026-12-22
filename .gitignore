@@ -3,3 +3,4 @@ node_modules/
 wrangler.local*.jsonc
 .dev.vars
 public/assets/masthead.js
+.DS_Store
