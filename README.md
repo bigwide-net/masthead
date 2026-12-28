@@ -2,7 +2,7 @@
 
 A Big Wide profile for an organization's or a publication's existing website, edited by several people. Masthead serves the domain's `/.well-known/host-meta.json` ([RFC-15](https://github.com/bigwide-net/RFCs/blob/main/RFC-15-Site-Profiles.md)) and its SocialSpec files (`about.md`, `contact.vcf`, `following.opml`) from its own storage, and leaves the rest of the website alone. The editor, the profile images and the mention endpoint run on a host of their own. See [CONCEPT.md](CONCEPT.md) for the idea and [PLAN.md](PLAN.md) for what is built so far.
 
-> **Experimental**, and under construction: so far Masthead serves the four files, imports the website's own, has setup, sign-in with passkeys and recovery, and the editor for the profile, images, feeds, pages, links, blog roll and contact data. More members and mentions come next.
+> **Beta.** Masthead is in use on Big Wide's own infrastructure, but updates can still bring incompatible changes.
 
 ## How it fits in
 
