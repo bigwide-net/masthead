@@ -22,14 +22,14 @@ type Kind = Exclude<LinkKind, 'links'>
 const FEED_PROPS = [
   { name: 'access', uri: PROP.access, label: 'Access', options: [['', 'Public'], ['restricted', 'Restricted: only some domains'], ['personal', 'Personal: each domain its own version'], ['optional', 'Optional: a token changes it']] },
   { name: 'posting', uri: PROP.posting, label: 'Submissions', options: [['', 'No external submissions'], ['open', 'Open: everybody may submit posts'], ['restricted', 'Restricted: some domains may submit posts']],
-    help: 'Whether other sites may submit posts to the feed (RFC-4).' },
+    help: 'Whether other sites may submit posts to the feed (Feed Submissions).' },
   { name: 'layout', uri: PROP.layout, label: 'Layout', options: [['', 'List'], ['cards', 'Cards']],
-    help: 'List: readers show the feed as regular posts. Cards: one photo or video per item, full-screen, with a grid of thumbnails (RFC-14).' },
+    help: 'List: readers show the feed as regular posts. Cards: one photo or video per item, full-screen, with a grid of thumbnails (Card Feeds).' },
   { name: 'orientation', uri: PROP.orientation, label: 'Card orientation', options: [['', 'Not set'], ['portrait', 'Portrait'], ['landscape', 'Landscape']],
     help: 'What the media are made for: a phone held upright, or a wide screen. Without it, readers decide from the items.', cardsOnly: true },
 ] as const
 
-/** The only posting mechanism Masthead knows: RFC-4. */
+/** The only posting mechanism Masthead knows: Feed Submissions. */
 const POSTING_VIA = 'feed-submissions'
 
 interface KindText {
@@ -144,7 +144,7 @@ function linkForm(c: Ctx, kind: Kind, input: LinkInput, o: { adding: boolean; er
 <legend>Link properties</legend>
 <p><label>Type ${select('type', input.type, [['', 'Not set'], ...FEED_TYPES])}</label></p>
 ${FEED_PROPS.map(p => `<p${'cardsOnly' in p ? ' class="cards-only"' : ''}><label>${p.label} ${select(p.name, input.props[p.uri] ?? '', p.options.map(([v, l]) => [v, l] as [string, string]))}</label>${'help' in p ? `<br><small>${p.help}</small>` : ''}</p>`).join('\n')}
-<p><small>These repeat what the feed says itself (RFC-10, RFC-4, RFC-14), so readers know before they load it.</small></p>
+<p><small>These repeat what the feed says itself (Restricted Feeds, Feed Submissions, Card Feeds), so readers know before they load it.</small></p>
 </fieldset>` : `<fieldset>
 <legend>Options</legend>
 <p><label><input type="checkbox" name="hidden" value="true"${input.props[PROP.hidden] ? ' checked' : ''}> Hidden: the page has its address, but isn't listed (e.g. an imprint the footer links to)</label></p>

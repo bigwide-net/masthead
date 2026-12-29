@@ -15,16 +15,16 @@ import { escapeHtml as h, alert, confirmForm, confirmNote, errorPage, extLink, p
 import { confirmed, doneMessage, signedIn, type Ctx } from './common'
 
 /**
- * /mention: the site's webmention endpoint (RFC-11). /mentions: the editor's page for it: the link in host-meta.json,
+ * /mention: the site's webmention endpoint (Mentions). /mentions: the editor's page for it: the link in host-meta.json,
  * recipients, rules and the log. /confirm-email: where an email address confirms that it wants the mentions.
  */
 
 // --- The endpoint ------------------------------------------------------------------------------------
 
 /**
- * POST /mention: the cheap checks (RFC-11 allows them synchronously), then the Durable Object matches the rules, applies
- * the limits and queues a verification if an email or webhook recipient wants the mention. A forwarded mention (`via`)
- * is never forwarded again.
+ * POST /mention: the cheap checks (the Mentions RFC allows them synchronously), then the Durable Object matches the
+ * rules, applies the limits and queues a verification if an email or webhook recipient wants the mention. A forwarded
+ * mention (`via`) is never forwarded again.
  */
 export function mentionEndpoint(req: Request, s: Settings, env: Env): Promise<Response> {
   if (req.method == 'OPTIONS') return Promise.resolve(preflight('POST, OPTIONS'))

@@ -1,8 +1,9 @@
 import type { HostMeta } from './hostmeta'
 
 /**
- * The site properties of RFC-15 that the Profile page edits. All are optional strings; an empty field removes the
- * property, so that readers fall back to their own defaults. The images (`avatar`, `banner`) are set by the Images page.
+ * The site properties of Site Profiles that the Profile page edits. All are optional strings; an empty field removes
+ * the property, so that readers fall back to their own defaults. The images (`avatar`, `banner`) are set by the Images
+ * page.
  */
 
 const NS = 'https://bigwide.net/ns/'
@@ -34,7 +35,7 @@ export const PROFILE_FIELDS: PropertyField[] = [
 ]
 
 export const AVATAR = `${NS}avatar`
-/** How readers show the avatar (RFC-15, Avatar shape). `rounded` is the default and isn't stored. */
+/** How readers show the avatar (Site Profiles, Avatar shape). `rounded` is the default and isn't stored. */
 export const AVATAR_SHAPE = `${NS}avatar-shape`
 export const AVATAR_SHAPES = ['circle', 'rounded', 'square'] as const
 export type AvatarShape = typeof AVATAR_SHAPES[number]

@@ -269,7 +269,7 @@ export class MentionStore {
     }
   }
 
-  /** A feed is the site's if host-meta.json lists it, or it is an archive (RFC-13) of a listed feed. */
+  /** A feed is the site's if host-meta.json lists it, or it is an archive (JSON Feed Archives) of a listed feed. */
   private async ownsFeed(feed: Feed): Promise<boolean> {
     const hm = await readHostMeta(this.env).catch(() => undefined)
     const listed = hm ? linksOf(hm.doc, 'feeds').map(l => l.href!) : []

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { site } from '../src/env'
 import { call, fetched, form, handlers, MASTHEAD, mockOrigin, origin, RP_ID, setupAdmin, SITE } from './helpers'
 
-/** Relaying mentions to Big Wide accounts (RFC-11 "Forwarded mentions"). */
+/** Relaying mentions to Big Wide accounts (Mentions "Forwarded mentions"). */
 
 const ALICE = 'alice.example.net'
 const ALICE_ENDPOINT = `https://${ALICE}/pups/mention`

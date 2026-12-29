@@ -174,7 +174,7 @@ async function crop(dialog: HTMLDialogElement, target: Target, blob: Blob, start
   const draw = () => {
     scale = view.clientWidth / width || 1
     Object.assign(box.style, { left: `${region.sx * scale}px`, top: `${region.sy * scale}px`, width: `${region.sw * scale}px`, height: `${region.sh * scale}px` })
-    // Below RFC-15's minimum the part is scaled up: allowed, but it looks softer.
+    // Below Site Profiles' minimum the part is scaled up: allowed, but it looks softer.
     note.hidden = region.sw >= target.recommended - 1
     note.textContent = note.hidden ? '' : `The chosen part is ${Math.round(region.sw)} pixels wide and will be scaled up to ${target.size.width}; readers expect at least ${target.recommended}, so it may look soft.`
   }

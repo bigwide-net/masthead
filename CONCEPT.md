@@ -10,14 +10,14 @@ Masthead is a Cloudflare Worker. It takes over four files under `/.well-known/` 
 
 It manages:
 
-- **`host-meta.json`** ([RFC-15](../RFCs/RFC-15-Site-Profiles.md)): profile type, name, title, summary, theme color, language, avatar, banner, and **the links to the site's feeds and pages**;
+- **`host-meta.json`** ([Site Profiles](../RFCs/Identity-and-Access/Site-Profiles.md)): profile type, name, title, summary, theme color, language, avatar, banner, and **the links to the site's feeds and pages**;
 - **`about.md`**, **`contact.vcf`** and **`following.opml`** (the blog roll), the SocialSpec files;
 - **profile images**, cropped in the editor;
-- **a mention endpoint** ([RFC-11](../RFCs/RFC-11-Mentions.md)) that forwards mentions of the domain to Big Wide accounts, email addresses and webhooks.
+- **a mention endpoint** ([Mentions](../RFCs/Interactions/Mentions.md)) that forwards mentions of the domain to Big Wide accounts, email addresses and webhooks.
 
 **Out of scope:** writing feeds or pages. The organization publishes them with its own CMS, and Masthead registers them. Masthead also has no inbox, no identity service and no API for apps. Its editor is its only client.
 
-Masthead is a system of its own, not a PUPS server, and isn't bound by RFC-6. What it writes follows RFC-15, so readers see the same profile as from any other site.
+Masthead is a system of its own, not a PUPS server, and isn't bound by PUPS. What it writes follows Site Profiles, so readers see the same profile as from any other site.
 
 ## Hosts
 
@@ -26,7 +26,7 @@ Masthead is a system of its own, not a PUPS server, and isn't bound by RFC-6. Wh
 | `acme.example.org`, the website, **Workers routes** | `/.well-known/host-meta.json`, `/.well-known/about.md`, `/.well-known/contact.vcf`, `/.well-known/following.opml` | Served from R2. Nothing else on the site is touched. |
 | `masthead.acme.example.org`, **custom domain** (any name) | everything else | Editor, images, mention endpoint |
 
-- **Only `host-meta.json` must be on the domain itself** (RFC-15). Images and the mention endpoint may be anywhere. The SocialSpec files have fixed locations on the domain, so they are the other three routes.
+- **Only `host-meta.json` must be on the domain itself** (Site Profiles). Images and the mention endpoint may be anywhere. The SocialSpec files have fixed locations on the domain, so they are the other three routes.
 - **The editor gets its own origin.** Scripts on the website (a CMS, comment forms) can't reach it, and it may keep a cookie session.
 - **Requirement:** the zone is on Cloudflare and proxied. Without Cloudflare, the website's server reverse-proxies the four paths to the subdomain.
 - **Taking over safely.** As long as R2 has no copy of one of the four files, the Worker passes the request to the origin. Setup offers to import the files the origin serves.
@@ -57,9 +57,9 @@ masthead.acme.example.org/*  (editor, /images/…, /mention, /probe/…) ──�
 
 ## host-meta.json
 
-Masthead writes the site properties of RFC-15, the feed links, page links and site links (web and profile links), and, from phase 5, the mention link (`https://bigwide.net/ns/mention`) to its endpoint. A file that doesn't exist yet starts as `{"links": []}`. It writes no PUPS link and no `identity-keys`. Anything else in the file is kept.
+Masthead writes the site properties of Site Profiles, the feed links, page links and site links (web and profile links), and, from phase 5, the mention link (`https://bigwide.net/ns/mention`) to its endpoint. A file that doesn't exist yet starts as `{"links": []}`. It writes no PUPS link and no `identity-keys`. Anything else in the file is kept.
 
-**Links to other hosts are allowed.** RFC-15 says that "the files it links to may be anywhere", that a feed's `href` may be "on the domain or on another server", and that readers treat linked URLs as untrusted. So a feed on `podcasts.example.net` or a page on `cms.acme.example.org` is fine. Masthead adds no restriction of its own.
+**Links to other hosts are allowed.** Site Profiles says that "the files it links to may be anywhere", that a feed's `href` may be "on the domain or on another server", and that readers treat linked URLs as untrusted. So a feed on `podcasts.example.net` or a page on `cms.acme.example.org` is fine. Masthead adds no restriction of its own.
 
 ### Feeds
 
@@ -74,14 +74,14 @@ Masthead writes the site properties of RFC-15, the feed links, page links and si
 
 Pages are **Markdown only**. The CMS publishes them as Markdown, and Masthead registers them.
 
-- **Adding:** Masthead fetches the URL with `Accept: text/markdown` and accepts it only if the answer is `text/markdown` (or `text/plain` with a `.md` URL). It refuses HTML with an error that explains why: RFC-15 pages are Markdown.
+- **Adding:** Masthead fetches the URL with `Accept: text/markdown` and accepts it only if the answer is `text/markdown` (or `text/plain` with a `.md` URL). It refuses HTML with an error that explains why: Site Profiles pages are Markdown.
 - **CORS** is checked as for feeds, since browser renderers fetch the pages themselves.
-- **Titles** in several languages, hidden pages and the home page (RFC-15's link properties for both). Pages are ordered like feeds.
+- **Titles** in several languages, hidden pages and the home page (Site Profiles' link properties for both). Pages are ordered like feeds.
 - **Daily check** as for feeds, including that the page still answers with Markdown.
 
 ### Links
 
-RFC-15's links: **web links** (`https://bigwide.net/ns/web-link`) to other web pages of the organization, such as a shop or a donation page, and **profile links** (`https://bigwide.net/ns/profile-link`) to the profiles of other domains, such as the club that runs a forum. Readers show them below the summary.
+Site Profiles' links: **web links** (`https://bigwide.net/ns/web-link`) to other web pages of the organization, such as a shop or a donation page, and **profile links** (`https://bigwide.net/ns/profile-link`) to the profiles of other domains, such as the club that runs a forum. Readers show them below the summary.
 
 - **One list** of both kinds, ordered like feeds.
 - **Labels** in several languages (`titles`). A profile link's label is shown in front of the domain, e.g. "Run by".
@@ -109,8 +109,8 @@ The editor is server-rendered HTML in the style of pups-ui, plus one script bund
 
 As in Downread (`frontend/src/components/ImageCropDialog.tsx` and `frontend/src/utils/image-crop.ts`): the picked image is shown with a crop frame of the target's aspect ratio, which starts as the largest centered part of the image. The frame is moved by dragging and resized by its corners, keeping its aspect ratio.
 
-- **Avatar:** a 1:1 frame with a round preview mask, since most readers show avatars as circles. Output 800 × 800. The chosen part must be at least 400 × 400 (RFC-15's minimum).
-- **Banner:** a 5:1 frame, previewed with the avatar laid over it as the profile card shows it. Output 2500 × 500. A chosen part from 800 pixels wide is allowed and scaled up, but the cropper warns below RFC-15's minimum of 2500 × 500.
+- **Avatar:** a 1:1 frame with a round preview mask, since most readers show avatars as circles. Output 800 × 800. The chosen part must be at least 400 × 400 (Site Profiles' minimum).
+- **Banner:** a 5:1 frame, previewed with the avatar laid over it as the profile card shows it. Output 2500 × 500. A chosen part from 800 pixels wide is allowed and scaled up, but the cropper warns below Site Profiles' minimum of 2500 × 500.
 - **In the browser:** the crop is rendered with a canvas, as JPEG for photos and PNG otherwise, which keeps transparency (Downread's `croppedImageType`). The canvas drops metadata such as GPS.
 - **Masthead checks** the image's type, size and aspect from its header before storing it.
 - **The original is kept** with its crop region, so "Change crop" reopens the cropper without a new upload.
@@ -134,13 +134,13 @@ A member has one or more sign-in methods, each a pair of provider and subject. S
 1. **Passkey**: from the start.
 2. **Cloudflare Access** in front of the editor (phase 7). Masthead checks the `Cf-Access-Jwt-Assertion` JWT and maps its email to a member. This brings Google Workspace, Entra ID, Okta and GitHub sign-in with little code. The public paths (`/images/`, `/mention`, `/probe/`, `/confirm-email`, `/assets/`) stay outside the Access application.
 3. **OIDC**, for sites that don't use Access.
-4. **Sign in with your domain**: a member logs in through their own PUPS server (RFC-6 `identify`). The member is then the same domain their forwarded mentions go to.
+4. **Sign in with your domain**: a member logs in through their own PUPS server (PUPS `identify`). The member is then the same domain their forwarded mentions go to.
 
 Confirmations always use a passkey, also for members who sign in with SSO, because SSO providers can't confirm on demand.
 
 ## Mentions and forwarding
 
-Masthead receives RFC-11 mentions for the domain at `https://masthead.acme.example.org/mention`, linked from `host-meta.json`. It stores no inbox. Each mention takes one of two paths, depending on who receives it:
+Masthead receives mentions for the domain at `https://masthead.acme.example.org/mention`, linked from `host-meta.json`. It stores no inbox. Each mention takes one of two paths, depending on who receives it:
 
 - **Big Wide accounts verify for themselves.** Masthead relays the webmention to them unchecked: the same `source` and `target`, plus `via` (see [Forwarded mentions](#forwarded-mentions)). The recipient's receiver fetches the source and checks it, as it would for a mention of its own domain.
 - **Email addresses and webhooks can't verify anything.** Masthead verifies the mention itself before it sends anything, so that nobody can use it to send mail or chat messages with any content they like.
@@ -149,7 +149,7 @@ Masthead fetches the source only when the mention has an email or webhook recipi
 
 ### The endpoint
 
-Masthead checks synchronously, as RFC-11 allows:
+Masthead checks synchronously, as the Mentions RFC allows:
 
 - `source` and `target` are absolute `http(s)` URLs, at most 2,048 characters long, and not the same;
 - the target is `https://acme.example.org/` (a **mention by name**), or a feed URL with `#id` (a **response to a post**: a reply, share, quote or link);
@@ -167,7 +167,7 @@ Otherwise it answers `400`. Then it answers `202`, matches the rules and queues 
 
 - **Rules:** each rule has a condition and recipients. The conditions need no fetch, only the target: all mentions, mentions by name, responses to posts, or responses to posts of feed X (the target's feed URL is X). A mention goes to the recipients of all matching rules, each recipient once. The rules are matched when a mention arrives, to decide whether to verify it, and again once it is verified, to decide who gets it.
 - **Relaying** happens on every webmention, including a repeated one for the same source and target. That is how edits and deletes reach the recipients: an author's server sends the webmention again, and the recipient's receiver updates or removes its item.
-- **Verifying** uses pups-inbox's receiver, with Masthead's delivery hook. Replies count if their feed is listed in `host-meta.json` (`ownsFeed`), or if an RFC-4 server republished the item with the account `@acme.example.org`. A verified mention is sent to each email and webhook recipient once; a repeated webmention sends nothing new. When a mention no longer verifies, webhooks get a `withdrawn` event. Emails can't be taken back.
+- **Verifying** uses pups-inbox's receiver, with Masthead's delivery hook. Replies count if their feed is listed in `host-meta.json` (`ownsFeed`), or if a Feed Submissions server republished the item with the account `@acme.example.org`. A verified mention is sent to each email and webhook recipient once; a repeated webmention sends nothing new. When a mention no longer verifies, webhooks get a `withdrawn` event. Emails can't be taken back.
 - **Queue:** forwards wait in the Durable Object and go out from its alarm, with retries for about a day on network errors, `429` and `5xx`.
 - **Amplification:** relaying turns one webmention into one per recipient, and each recipient fetches the source. Masthead limits webmentions per source host (at most 5 waiting and 30 an hour) and in total (at most 100 waiting), and answers `429` above that. The recipients' receivers have their own limits.
 - **Log:** for 30 days, source, target, kind, the path, each recipient's status, and for verified mentions the result. No copy of the content.
@@ -190,10 +190,10 @@ source=https://bob.example/feed.json%23p17&target=https://acme.example.org/&via=
 
 The receiver handles a webmention with `via` like this:
 
-1. **`via` is `https://<host>/`, and `<host>` is in the list.** Otherwise it answers `403` with `{"error": "sender_not_allowed"}` at once, before anything is queued. This is a cheap check, done synchronously as RFC-11 allows, and it is what Masthead's test relies on.
+1. **`via` is `https://<host>/`, and `<host>` is in the list.** Otherwise it answers `403` with `{"error": "sender_not_allowed"}` at once, before anything is queued. This is a cheap check, done synchronously as the Mentions RFC allows, and it is what Masthead's test relies on.
 2. **The target belongs to `via`:** its root URL, or an item of a feed.
 3. **It verifies the mention as `via`'s own receiver would:** the source names `@acme.example.org`, or replies to an item of a feed that `https://acme.example.org/.well-known/host-meta.json` lists.
-4. **The inbox item** shows "Bob mentioned @acme.example.org", with `via` on the RFC-12 item.
+4. **The inbox item** shows "Bob mentioned @acme.example.org", with `via` on the PUPS Inbox item.
 
 No trust in Masthead is needed, which is why it may relay without checking. The recipient fetches the source itself, so a sender can't inject mentions, and the list decides who may forward at all. Forwarding is one hop: Masthead never forwards a mention that arrived with `via`.
 

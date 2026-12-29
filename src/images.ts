@@ -5,8 +5,8 @@ import { imageInfo, type ImageInfo } from './imageinfo'
 import { AVATAR, type AvatarShape, BANNER, setAvatarShape } from './profile'
 
 /**
- * The profile images (RFC-15 `avatar` and `banner`). The browser crops them (client/cropper.ts) and sends both the
- * cropped image and the original, with the crop region, so the crop can be changed later. Masthead checks both from
+ * The profile images (Site Profiles `avatar` and `banner`). The browser crops them (client/cropper.ts) and sends both
+ * the cropped image and the original, with the crop region, so the crop can be changed later. Masthead checks both from
  * their headers, stores them under new names, sets the property, and only then deletes the images it replaces: a
  * reader never sees a property that points to nothing.
  */
@@ -21,11 +21,11 @@ export interface SlotSpec {
   /** The size the browser makes. */
   width: number
   height: number
-  /** The smallest cropped image accepted: RFC-15's minimum. */
+  /** The smallest cropped image accepted: Site Profiles' minimum. */
   minWidth: number
   /** The narrowest part of an original that may be cut out: a smaller one would be blurred when it is scaled up. */
   minSource: number
-  /** RFC-15's minimum width: the cropper warns when the chosen part is narrower, since it is scaled up. */
+  /** Site Profiles' minimum width: the cropper warns when the chosen part is narrower, since it is scaled up. */
   recommended: number
 }
 

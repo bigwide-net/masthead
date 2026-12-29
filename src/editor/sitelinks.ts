@@ -7,9 +7,9 @@ import { checkTitles, otherTitles, titlesOf } from './links'
 import { doneMessage, signedIn, type Ctx } from './common'
 
 /**
- * /links: the site's links (RFC-15 "Links"), shown by readers below the summary. Web links lead to web pages, e.g. a
- * shop or a donation page; profile links to the profile of another domain, e.g. the club that runs the site. Both kinds
- * form one list. Masthead doesn't fetch them: a link is the site's word.
+ * /links: the site's links (Site Profiles "Links"), shown by readers below the summary. Web links lead to web pages,
+ * e.g. a shop or a donation page; profile links to the profile of another domain, e.g. the club that runs the site.
+ * Both kinds form one list. Masthead doesn't fetch them: a link is the site's word.
  */
 
 const MAX_LABEL = 100

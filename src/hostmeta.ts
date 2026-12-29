@@ -3,9 +3,9 @@ import type { Env } from './env'
 import { modifyText, readText } from './files'
 
 /**
- * host-meta.json (RFC 6415, JSON form; RFC-15 "Site Profiles"). Masthead changes it with read-modify-write: it reads
- * the file, changes what the editor asked for, and writes it if it is unchanged, else tries again. Everything else in
- * the file stays as it is: links and properties Masthead doesn't know, `subject`, `aliases`.
+ * host-meta.json (RFC 6415, JSON form; Site Profiles). Masthead changes it with read-modify-write: it
+ * reads the file, changes what the editor asked for, and writes it if it is unchanged, else tries again. Everything
+ * else in the file stays as it is: links and properties Masthead doesn't know, `subject`, `aliases`.
  */
 
 export const HOST_META = 'host-meta.json'

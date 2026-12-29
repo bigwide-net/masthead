@@ -176,7 +176,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; border: 1
 /* Images and the cropper. */
 [data-image-slot] { margin-block: 1.5rem; }
 [data-image-current] img { max-width: 100%; height: auto; border: 1px solid var(--line); }
-/* The avatar's shape (RFC-15): the previews follow the radios at once. */
+/* The avatar's shape (Site Profiles): the previews follow the radios at once. */
 [data-image-slot=avatar] [data-image-current] img { border-radius: 18%; }
 [data-image-slot=avatar]:has(input[name=shape][value=circle]:checked) [data-image-current] img { border-radius: 50%; }
 [data-image-slot=avatar]:has(input[name=shape][value=square]:checked) [data-image-current] img { border-radius: 0; }

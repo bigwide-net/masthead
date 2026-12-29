@@ -3,8 +3,8 @@ import type { Settings } from './env'
 import { fetchDoc } from './fetching'
 
 /**
- * Relaying mentions to Big Wide accounts (RFC-11 "Forwarded mentions"): Masthead sends the webmention it received on to
- * the account's mention endpoint, with the same `source` and `target` and `via=https://<site host>/`, and fetches
+ * Relaying mentions to Big Wide accounts (Mentions "Forwarded mentions"): Masthead sends the webmention it received on
+ * to the account's mention endpoint, with the same `source` and `target` and `via=https://<site host>/`, and fetches
  * nothing of the source: the recipient verifies the mention itself. Before an account is added, a probe shows whether it
  * accepts mentions forwarded by the site.
  */
@@ -15,7 +15,7 @@ export const PROBE_TTL = 10 * 60_000
 export const ENDPOINT_TTL = 24 * 3600_000
 const SEND_TIMEOUT = 10_000
 
-/** The account's mention endpoint from its host-meta.json (RFC-11 "Discovery"), or why there is none. */
+/** The account's mention endpoint from its host-meta.json (Mentions "Discovery"), or why there is none. */
 export async function discoverEndpoint(s: Settings, host: string): Promise<{ endpoint: string } | { error: string; retry: boolean }> {
   const f = await fetchDoc(`https://${host}/.well-known/host-meta.json`, 'application/json', s.mastheadOrigin)
   if (!f.ok) return { error: `${host} couldn't be reached: ${f.reason}`, retry: true }

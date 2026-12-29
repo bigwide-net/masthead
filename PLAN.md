@@ -85,15 +85,15 @@ In `masthead/`: `src/index.ts` (the two hosts), `env.ts`, `site.ts` (the Durable
 
 In `masthead/`: `src/editor/` (one module per page, and `common.ts` with the session check), `about.ts`, `profile.ts`, `vcard.ts`, `xml.ts`, `opml.ts`, `links.ts`, `fetching.ts`, `discover.ts`, `checks.ts`, and `client/masthead.ts`.
 
-- **Profile:** the RFC-15 site properties, with checks: the profile type is one of the five, the theme color is a hex color, the language a BCP 47 tag, all one line. Only the fields the member changed are written (the page sends what it showed), so concurrent edits of different fields both survive. `about.md`: the Markdown is edited, the front matter is kept verbatim; a live preview with postviewer's `renderMarkdown`.
+- **Profile:** the Site Profiles site properties, with checks: the profile type is one of the five, the theme color is a hex color, the language a BCP 47 tag, all one line. Only the fields the member changed are written (the page sends what it showed), so concurrent edits of different fields both survive. `about.md`: the Markdown is edited, the front matter is kept verbatim; a live preview with postviewer's `renderMarkdown`.
 - **Contact:** a form for name, organization, email addresses, phone numbers, web addresses and one address. **Changed from the plan:** an own lossless vCard model instead of socialspec's parser, which drops properties. Unchanged lines stay byte for byte, with their groups and parameters (Apple's `item1.EMAIL` and `X-ABLabel`); a new line takes the place of the one it replaces; a 3.0 file stays 3.0; a new card is `KIND:org`.
 - **Blog roll:** list (in folders too), add by the address of a feed or a website (the first feed the page links to, its title), remove, up and down. **Changed from the plan:** an own lossless XML parser, since socialspec's OPML parser needs `DOMParser`: everything Masthead doesn't change is written back exactly, and `dateModified` is updated.
-- **Feeds:** add by feed URL, or by website URL (the first feed link, whatever its format). Type and title from the feed; access from a `401` with `WWW-Authenticate: Bearer identity=…` (RFC-10); posting from `_submissions` (RFC-4); layout and orientation from `_cards` (RFC-14). Warnings: redirects, plain HTTP, missing CORS, a `_mentions` endpoint other than Masthead's, link properties that disagree with the feed. Titles in several languages. Edit keeps the link properties Masthead doesn't know. Order by drag and drop (`action=order` with every URL; refused if the list changed meanwhile) or up and down; only the positions of feed links change.
+- **Feeds:** add by feed URL, or by website URL (the first feed link, whatever its format). Type and title from the feed; access from a `401` with `WWW-Authenticate: Bearer identity=…` (Restricted Feeds); posting from `_submissions` (Feed Submissions); layout and orientation from `_cards` (Card Feeds). Warnings: redirects, plain HTTP, missing CORS, a `_mentions` endpoint other than Masthead's, link properties that disagree with the feed. Titles in several languages. Edit keeps the link properties Masthead doesn't know. Order by drag and drop (`action=order` with every URL; refused if the list changed meanwhile) or up and down; only the positions of feed links change.
 - **Pages:** only Markdown: asked for with `Accept: text/markdown`, the answer must be `text/markdown`, or `text/plain` at a `.md` address. HTML is refused with an explanation. The first heading is suggested as the title. Hidden and home page (only one: setting it removes it elsewhere). A former `webpup-pages` link is renamed on the first change.
-- **Links** (added to RFC-15 during phase 2): `/links` edits web links and profile links as one list, with labels in several languages, order, edit and remove. Profile links are stored as `https://<domain>/` (IDNs in ASCII form); duplicates, the site's own domain, and its own feeds and pages are refused. The preview shows the first 20 `http(s)` links below the summary. Not fetched or checked: a link is the site's word.
+- **Links** (added to Site Profiles during phase 2): `/links` edits web links and profile links as one list, with labels in several languages, order, edit and remove. Profile links are stored as `https://<domain>/` (IDNs in ASCII form); duplicates, the site's own domain, and its own feeds and pages are refused. The preview shows the first 20 `http(s)` links below the summary. Not fetched or checked: a link is the site's word.
 - **Daily check:** the Durable Object's alarm, started by the overview, checks every feed and page once a day, four at a time, into the `link_checks` table. **Check now** on the Feeds and Pages pages; adding or editing a link checks it at once.
 - **History:** `/history` lists the versions of the four files with who wrote them, `/history/version` shows one, and restore writes it as a new version (the replaced one goes into the history). Restore needs the permission of the file; for `host-meta.json`, `settings`. A `host-meta.json` that can't be parsed leads every page that needs it to the History page.
-- **Preview:** **changed from the plan:** Masthead's own, server-rendered, since socialspec's `profileCard` lacks the RFC-15 properties. It reads the stored files; `about.md` is rendered in the browser with postviewer. Feeds with `access` are marked as not shown to visitors. Only `http(s)` URLs become links, anywhere in the editor.
+- **Preview:** **changed from the plan:** Masthead's own, server-rendered, since socialspec's `profileCard` lacks the Site Profiles properties. It reads the stored files; `about.md` is rendered in the browser with postviewer. Feeds with `access` are marked as not shown to visitors. Only `http(s)` URLs become links, anywhere in the editor.
 - **Client:** `client/masthead.ts`, bundled by esbuild into `public/assets/masthead.js` (`npm run build`, run by wrangler before deploy and dev): the passkey ceremonies, the Markdown preview, drag and drop.
 
 **Tests:** 67, all passing: 20 unit tests (XML, OPML, vCard, links, profile, feed and page detection) and 21 for the editor pages (links, field-level profile writes, front matter kept, conflicts in `about.md` and `contact.vcf`, feed discovery with prefilled hints, disagreement warnings, unknown link properties kept, order only changes the order, Markdown accepted and HTML refused, blog roll, restore as a new version, key checks, broken `host-meta.json`, preview escaping, the alarm), plus phase 1's 26.
@@ -110,7 +110,7 @@ In `masthead/`: `src/imageinfo.ts`, `src/images.ts`, `src/editor/images.ts`, `cl
   - avatar: 1:1 with a round mask; banner: 5:1, with the current avatar laid over its lower left;
   - output 800 × 800 or 2500 × 500, JPEG for photos and PNG otherwise.
 - **Upload:** one `multipart/form-data` POST to `/images` with the cropped image, the original and the crop region. The original goes to `originals/<slot>-<random>.<ext>`, the cropped image to `images/<slot>-<random>.<jpg or png>`, with the original's key and the crop region in its metadata. Then the property is set, then the old image (and its original, if replaced) is deleted. If the property can't be set, the new files are deleted and the old ones stay.
-- **Server checks** from the file headers, never trusting the browser: PNG, JPEG or WebP for the original (at most 20 MB, 12,000 px a side), PNG or JPEG for the cropped image (at most 5 MB), its aspect ratio (2 % tolerance), at least RFC-15's 400 × 400 or 2500 × 500, a crop region inside the original with the right ratio and at least 400 (avatar) or 800 (banner) pixels wide, so that nothing is scaled up into a blur. The browser refuses too-small images before it uploads, and the cropper warns while a banner's part is narrower than 2500 pixels.
+- **Server checks** from the file headers, never trusting the browser: PNG, JPEG or WebP for the original (at most 20 MB, 12,000 px a side), PNG or JPEG for the cropped image (at most 5 MB), its aspect ratio (2 % tolerance), at least Site Profiles' 400 × 400 or 2500 × 500, a crop region inside the original with the right ratio and at least 400 (avatar) or 800 (banner) pixels wide, so that nothing is scaled up into a blur. The browser refuses too-small images before it uploads, and the cropper warns while a banner's part is narrower than 2500 pixels.
 - **Change the crop** fetches the original from `/image-original?slot=…` (members only) and opens the cropper at the stored region; the upload then has no original, and the stored one is kept.
 - **Remove** deletes the property, then the image and its original. An image elsewhere (e.g. imported with `host-meta.json`) is never deleted, only replaced.
 - **Serving:** images get new names, so they are served with `Cache-Control: public, max-age=31536000, immutable`. The editor's CSP allows `blob:` images for the cropper.
@@ -210,15 +210,15 @@ Mentions take two paths (CONCEPT, "Mentions and forwarding"): relayed unchecked 
 ## Phase 6: Forwarded mentions ✓ (Dec 18, 2026; pups-php and Downread open)
 
 **RFCs**
-- **RFC-11** has a section "Forwarded mentions" with these parts:
+- **The Mentions RFC** has a section "Forwarded mentions" with these parts:
   - the request with `via`;
   - allowed senders;
   - receiving: a synchronous `403 sender_not_allowed`, verification as `via`'s receiver would do it, delivery with `via`, and one hop only;
   - forwarding: answers, the probe and limits.
 
   It also has conformance rules for receivers and forwarders, a paragraph in the security considerations, and a summary line. The open question "Mentions of groups" points to the new section.
-- **RFC-6** lists `/pups/private/mention-senders.json` among the well-known paths. "Built-in receiver" has a bullet for it: a missing file is an empty list, and every `PUT` is checked (an array of at most 100 distinct lowercase host names without ports, else `400`).
-- **RFC-12:** `_inbox.via`, and how readers show it.
+- **PUPS** lists `/pups/private/mention-senders.json` among the well-known paths. "Built-in receiver" has a bullet for it: a missing file is an empty list, and every `PUT` is checked (an array of at most 100 distinct lowercase host names without ports, else `400`).
+- **PUPS Inbox:** `_inbox.via`, and how readers show it.
 
 **Receivers**
 - **pups-inbox:**
@@ -315,7 +315,7 @@ Sign-in with Cloudflare Access (`src/access.ts`), as planned: confirmations stay
 
 - **`masthead/README.md`:** deploy with Wrangler and with the Deploy button, routes and custom domain, setup, the proxy recipe for sites that aren't on Cloudflare, and the configuration.
 - **bigwide.net:** a page for organizations and publications in `site/content`, and Masthead in the software list.
-- **RFC-15:** mention Masthead under "Who writes the file".
+- **Site Profiles:** mention Masthead under "Who writes the file".
 - **Optionally:** add Masthead to `setup/deploy-all.sh`.
 
 ## Risks
@@ -323,7 +323,7 @@ Sign-in with Cloudflare Access (`src/access.ts`), as planned: confirmations stay
 | Risk | Mitigation |
 | --- | --- |
 | Most CMSs can't serve Markdown, so few pages can be registered | The page check explains the reason. A bigwide.net page lists CMSs and plugins that serve Markdown |
-| Feeds on other hosts declare their own `_mentions`, so replies never reach Masthead | The feed check shows the snippet, and replies republished by RFC-4 servers arrive anyway |
+| Feeds on other hosts declare their own `_mentions`, so replies never reach Masthead | The feed check shows the snippet, and replies republished by Feed Submissions servers arrive anyway |
 | Recipients don't update their servers, so forwarding to Big Wide accounts stays rare | Email and webhooks work from phase 5. Big Wide recipients can be added unconfirmed |
 | Unchecked relaying amplifies junk webmentions to every recipient | Limits per source host and in total; the recipients' receivers drop what doesn't verify and have their own limits |
 | The `pups-core` extraction breaks pups-cloudflare | It is done in phase 0, before anything depends on it, and pups-cloudflare's test suite has to pass |

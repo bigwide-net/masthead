@@ -10,8 +10,8 @@ import { doneMessage, signedIn, type Ctx } from './common'
 /**
  * /images: the avatar and the banner. Choosing an image opens the cropper (client/cropper.ts), which sends the cropped
  * image and the original here with `fetch`; "Change crop" opens it again with the stored original. The avatar's shape
- * (RFC-15) is chosen next to it: the cropper's frame and the previews follow the choice, and the cropper sends it with
- * a new image; "Save the shape" changes it alone.
+ * (Site Profiles) is chosen next to it: the cropper's frame and the previews follow the choice, and the cropper sends
+ * it with a new image; "Save the shape" changes it alone.
  */
 
 const SHAPE_TEXT: Record<AvatarShape, string> = {

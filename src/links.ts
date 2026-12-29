@@ -2,8 +2,8 @@ import { isHostName } from 'pups-ui'
 import type { HostMeta, Link } from './hostmeta'
 
 /**
- * The feed, page and site links of host-meta.json (RFC-15 "Feeds", "Pages", "Links"). Each URL is linked once per
- * kind. The site links are of two relations, web links and profile links, which form one list. Changing
+ * The feed, page and site links of host-meta.json (Site Profiles "Feeds", "Pages", "Links"). Each URL is linked once
+ * per kind. The site links are of two relations, web links and profile links, which form one list. Changing
  * the order moves only the links of one relation, within the positions they occupy; all other links stay where they
  * are.
  */
@@ -11,9 +11,9 @@ import type { HostMeta, Link } from './hostmeta'
 const NS = 'https://bigwide.net/ns/'
 export const FEED_REL = `${NS}feed`
 export const PAGES_REL = `${NS}pages`
-/** The former name of PAGES_REL (RFC-15 "Former name"): read as pages, and renamed when Masthead changes the pages. */
+/** The former name of PAGES_REL (Site Profiles "Former name"): read as pages, and renamed when Masthead changes the pages. */
 export const LEGACY_PAGES_REL = `${NS}webpup-pages`
-/** A web page for visitors, e.g. a shop (RFC-15 "Links"). */
+/** A web page for visitors, e.g. a shop (Site Profiles "Links"). */
 export const WEB_LINK_REL = `${NS}web-link`
 /** The profile of another domain, as `https://<domain>/`. */
 export const PROFILE_LINK_REL = `${NS}profile-link`
@@ -44,7 +44,7 @@ export const findLink = (doc: HostMeta, kind: LinkKind, href: string) => linksOf
 
 export class LinkError extends Error {}
 
-/** Renames former page links (RFC-15 "Former name"), so that every change leaves only the current relation. */
+/** Renames former page links (Site Profiles "Former name"), so that every change leaves only the current relation. */
 function renameLegacy(doc: HostMeta) {
   for (const l of doc.links ?? []) if (l.rel == LEGACY_PAGES_REL) l.rel = PAGES_REL
 }
@@ -88,7 +88,7 @@ export function updateLink(doc: HostMeta, kind: LinkKind, href: string, fields: 
   if (kind == 'pages' && fields.properties?.[PROP.homepage]) onlyHomepage(doc, href)
 }
 
-/** A site has one home page (RFC-15: the first one counts); Masthead keeps only the newest. */
+/** A site has one home page (Site Profiles: the first one counts); Masthead keeps only the newest. */
 function onlyHomepage(doc: HostMeta, href: string) {
   for (const l of linksOf(doc, 'pages')) {
     if (l.href == href || !l.properties?.[PROP.homepage]) continue
@@ -130,8 +130,8 @@ export function moveLink(doc: HostMeta, kind: LinkKind, href: string, delta: -1 
 }
 
 /**
- * A profile link's domain as RFC-15 wants it: `https://<domain>/`, lowercase, IDNs in ASCII form. Accepts a domain or a
- * URL; undefined if it isn't one.
+ * A profile link's domain as Site Profiles wants it: `https://<domain>/`, lowercase, IDNs in ASCII form. Accepts a
+ * domain or a URL; undefined if it isn't one.
  */
 export function profileOrigin(input: string): string | undefined {
   const raw = input.trim()

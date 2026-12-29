@@ -29,7 +29,7 @@ const HINTS: [keyof FeedHints, string, string][] = [
   ['posting', PROP.posting, 'posting'], ['postingVia', PROP.postingVia, 'posting-via'],
 ]
 
-/** Where the link properties say something else than the feed itself (RFC-15: they repeat the feed's hints). */
+/** Where the link properties say something else than the feed itself (Site Profiles: they repeat the feed's hints). */
 export function disagreements(props: Record<string, string | null> | undefined, hints: FeedHints): string[] {
   const out: string[] = []
   for (const [key, uri, label] of HINTS) {

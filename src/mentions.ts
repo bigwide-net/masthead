@@ -3,7 +3,7 @@ import { checkUrl } from './fetching'
 import { isCleanUrlString, sanitizeText } from 'pups-ui'
 
 /**
- * Mentions of the site (RFC-11) and who gets them (CONCEPT.md "Mentions and forwarding"). This module has the parts
+ * Mentions of the site (Mentions) and who gets them (CONCEPT.md "Mentions and forwarding"). This module has the parts
  * without storage: recipients, rules and their matching, and what an email or webhook says. The Durable Object keeps
  * them, and the queue (mentionstore.ts).
  */
@@ -76,7 +76,7 @@ export const recipientLabel = (r: Pick<Recipient, 'kind' | 'address' | 'format'>
 
 /**
  * A Big Wide account's host from what a member typed: `alice.example.net`, `@alice.example.net` or a URL. IDNs become
- * their ASCII form, as RFC-6 normalizes hosts.
+ * their ASCII form, as PUPS normalizes hosts.
  */
 export function checkAccount(raw: string, siteHost: string): string | { error: string } {
   const s = raw.trim().replace(/^@/, '')

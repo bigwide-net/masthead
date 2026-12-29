@@ -4,7 +4,8 @@ import { codePoint } from './xml'
 
 /**
  * What Masthead learns about a feed or a page before it links it: whether it is one, its type and title, the hints it
- * carries itself (RFC-4 `_submissions`, RFC-14 `_cards`, RFC-11 `_mentions`), and what readers will have trouble with.
+ * carries itself (Feed Submissions `_submissions`, Card Feeds `_cards`, Mentions `_mentions`), and what readers will
+ * have trouble with.
  */
 
 export const FEED_ACCEPT = 'application/feed+json, application/rss+xml, application/atom+xml, application/json;q=0.9, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1'
@@ -13,13 +14,13 @@ const HTML_ACCEPT = 'text/html, application/xhtml+xml;q=0.9, */*;q=0.8'
 
 export type FeedType = 'application/feed+json' | 'application/rss+xml' | 'application/atom+xml'
 
-/** The hints a feed carries itself, with the values of RFC-15's link properties. */
+/** The hints a feed carries itself, with the values of Site Profiles' link properties. */
 export interface FeedHints {
   layout?: 'cards' | 'list'
   orientation?: 'portrait' | 'landscape'
   posting?: 'open' | 'restricted'
   postingVia?: string
-  /** RFC-11 `_mentions.url`: where replies to its items go. */
+  /** Mentions `_mentions.url`: where replies to its items go. */
   mentions?: string
 }
 
@@ -141,7 +142,7 @@ export function firstFeedLink(html: string, base: string): string | undefined {
 /** The title of an HTML page. */
 export const htmlTitle = (html: string) => cleanText(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1])
 
-/** RFC-10: a feed that needs an identity answers 401 with `WWW-Authenticate: Bearer identity="…"`. */
+/** Restricted Feeds: a feed that needs an identity answers 401 with `WWW-Authenticate: Bearer identity="…"`. */
 const identityLevel = (doc: FetchedDoc) =>
   doc.status == 401 ? oneOf(/identity="?(restricted|personal|optional)"?/i.exec(doc.headers.get('www-authenticate') ?? '')?.[1]?.toLowerCase(),
     ['restricted', 'personal', 'optional']) : undefined
@@ -152,7 +153,7 @@ export interface FeedCheck {
   url: string
   /** Undefined for a feed that needs an identity: Masthead can't read it. */
   info?: FeedInfo
-  /** The RFC-10 access level the feed asked for, if it did. */
+  /** The Restricted Feeds access level the feed asked for, if it did. */
   access?: 'restricted' | 'personal' | 'optional'
   /** What readers will have trouble with. */
   warnings: string[]
@@ -171,7 +172,7 @@ export async function checkFeed(url: string, origin: string, mentionEndpoint?: s
 
 function feedCheckOf(doc: FetchedDoc, origin: string, mentionEndpoint: string | undefined, asked: string): CheckResult<FeedCheck> {
   const access = identityLevel(doc)
-  if (access) return { ok: true, url: doc.url, access, warnings: ['The feed needs an identity (RFC-10), so Masthead could only check that it exists.'] }
+  if (access) return { ok: true, url: doc.url, access, warnings: ['The feed needs an identity (Restricted Feeds), so Masthead could only check that it exists.'] }
   if (doc.status == 404 || doc.status == 410) return { ok: false, reason: "There's no feed at this address (it answers “not found”)." }
   if (doc.status != 200) return { ok: false, reason: `The server answered with an error (HTTP ${doc.status}).` }
   if (doc.text == undefined) return { ok: false, reason: doc.bodyError ?? "The feed couldn't be read." }
@@ -216,8 +217,8 @@ export interface PageCheck {
 }
 
 /**
- * Fetches a page and checks that it is Markdown (RFC-15 "Pages"): asked for with `Accept: text/markdown`, the answer
- * must be `text/markdown`, or `text/plain` at an address ending in `.md`. HTML is never a page.
+ * Fetches a page and checks that it is Markdown (Site Profiles "Pages"): asked for with `Accept: text/markdown`, the
+ * answer must be `text/markdown`, or `text/plain` at an address ending in `.md`. HTML is never a page.
  */
 export async function checkPage(url: string, origin: string): Promise<CheckResult<PageCheck>> {
   const u = checkUrl(url)

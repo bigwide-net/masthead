@@ -5,7 +5,7 @@ export { HttpError, json, methodNotAllowed } from 'pups-core'
 
 export const EXPOSE_HEADERS = 'ETag, Last-Modified'
 
-/** Every response of the public files carries these: readers in the browser read them (RFC-15 "CORS", SocialSpec). */
+/** Every response of the public files carries these: readers in the browser read them (Site Profiles "CORS", SocialSpec). */
 export function withCors(res: Response): Response {
   const r = new Response(res.body, res)
   r.headers.set('Access-Control-Allow-Origin', '*')

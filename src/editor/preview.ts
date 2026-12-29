@@ -15,7 +15,7 @@ import { FOLLOWING } from './blogroll'
 
 /**
  * /preview: the profile as a reader shows it, from the files Masthead stores, so a change shows before anyone fetches
- * it. Feeds that need an identity are marked: pages for visitors leave them out (RFC-15).
+ * it. Feeds that need an identity are marked: pages for visitors leave them out (Site Profiles).
  */
 
 export const preview = (req: Request, s: Settings, env: Env) => signedIn(req, s, env, undefined, async c => {
@@ -33,7 +33,7 @@ export const preview = (req: Request, s: Settings, env: Env) => signedIn(req, s,
   } catch { /* shown as missing */ }
   const feeds = hm ? linksOf(hm.doc, 'feeds') : []
   const pages = hm ? linksOf(hm.doc, 'pages') : []
-  // RFC-15 "Notes for readers": only http(s) links, and perhaps only the first 20.
+  // Site Profiles "Notes for readers": only http(s) links, and perhaps only the first 20.
   const siteLinks = hm ? linksOf(hm.doc, 'links').filter(l => /^https?:\/\//i.test(l.href as string)) : []
   const contactItems = card ? [
     ...card.emails.map(e => `<li><a href="mailto:${h(e.value)}">${h(e.value)}</a></li>`),
