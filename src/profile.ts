@@ -24,8 +24,8 @@ export const LANGUAGE = /^[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|\d{3}))?(-([a-z\d]{5
 export const PROFILE_FIELDS: PropertyField[] = [
   { key: 'profileType', uri: `${NS}profile-type`, label: 'Kind of site', max: 20,
     check: v => (PROFILE_TYPES as readonly string[]).includes(v) ? undefined : 'Choose one of the kinds of site.' },
-  { key: 'name', uri: `${NS}name`, label: 'Name', max: 200 },
-  { key: 'title', uri: `${NS}title`, label: 'Title', max: 200 },
+  { key: 'name', uri: `${NS}name`, label: 'Site owner name', max: 200 },
+  { key: 'title', uri: `${NS}title`, label: 'Site title', max: 200 },
   { key: 'summary', uri: `${NS}summary`, label: 'Summary', max: 300 },
   { key: 'themeColor', uri: `${NS}theme-color`, label: 'Theme color', max: 7,
     check: v => COLOR.test(v) ? undefined : 'The theme color must be a hex color like #b0412e.' },

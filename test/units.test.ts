@@ -211,7 +211,7 @@ describe('the profile properties', () => {
   it('are checked, set, and removed when empty', () => {
     expect(checkProfile({ profileType: 'company', themeColor: 'red', language: 'english', name: 'x'.repeat(201), summary: 'a\nb' })).toEqual({
       profileType: 'Choose one of the kinds of site.', themeColor: 'The theme color must be a hex color like #b0412e.',
-      language: 'The language must be a language tag like en, de or pt-BR.', name: 'Name may have at most 200 characters.',
+      language: 'The language must be a language tag like en, de or pt-BR.', name: 'Site owner name may have at most 200 characters.',
       summary: 'Summary must be a single line of text.',
     })
     expect(checkProfile({ profileType: 'organization', themeColor: '#B0412E', language: 'pt-BR', name: 'Acme' })).toEqual({})

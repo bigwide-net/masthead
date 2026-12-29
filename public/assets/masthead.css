@@ -150,6 +150,12 @@ p[role=alert] { padding: .5rem .75rem; border-left: 4px solid #c0392b; backgroun
 p[role=status] { padding: .5rem .75rem; border-left: 4px solid #2e7d32; background: color-mix(in srgb, #2e7d32 10%, transparent); }
 code { font-size: .9em; }
 textarea, select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .375rem; }
+/* Browsers put their own arrow right at the border, whatever the padding, so the arrow is drawn here. */
+select {
+  appearance: none; padding-right: 2rem;
+  background-image: linear-gradient(45deg, transparent 42%, currentcolor 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, currentcolor 42% 58%, transparent 58%);
+  background-position: right calc(.75rem + 5px) center, right .75rem center; background-size: 5px 5px; background-repeat: no-repeat;
+}
 textarea { width: 100%; box-sizing: border-box; }
 label:has(textarea) { display: flex; flex-direction: column; align-items: stretch; }
 small { color: var(--muted); }
