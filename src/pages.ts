@@ -17,7 +17,7 @@ const h = escapeHtml
 /** The editor's pages, each shown to members who may use it. */
 const NAV: [string, Icon, Permission?][] = [['/', 'Overview'], ['/profile', 'Profile', 'profile'], ['/images', 'Images', 'profile'],
   ['/feeds', 'Feeds', 'feeds'], ['/pages', 'Pages', 'pages'], ['/links', 'Links', 'profile'], ['/blogroll', 'Blog roll', 'blogroll'],
-  ['/contact', 'Contact', 'profile'], ['/mentions', 'Mentions', 'mentions'], ['/people', 'People'], ['/history', 'History'], ['/preview', 'Preview']]
+  ['/contact', 'Contact', 'profile'], ['/mentions', 'Mentions', 'mentions'], ['/people', 'People'], ['/backup', 'Backup', 'settings'], ['/history', 'History'], ['/preview', 'Preview']]
 
 export interface PageOptions {
   /** The signed-in member: the page gets the navigation. */

@@ -2,6 +2,7 @@ import { HttpError, json } from 'pups-core'
 import { ConfigError, type Env, type Settings, settings, site } from './env'
 import { importFiles, login, logout, overview, recover, setup } from './editor'
 import { account, confirmOptionsRoute } from './editor/account'
+import { backup } from './editor/backup'
 import { blogroll } from './editor/blogroll'
 import { contact } from './editor/contact'
 import { history, historyVersion } from './editor/history'
@@ -72,6 +73,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     case '/invite': return invite(req, s, env)
     case '/account': return account(req, s, env)
     case '/confirm-options': return confirmOptionsRoute(req, s, env)
+    case '/backup': return backup(req, s, env)
     case '/history': return history(req, s, env)
     case '/history/version': return historyVersion(req, s, env)
     case '/preview': return preview(req, s, env)

@@ -10,6 +10,8 @@
 //   render it (postviewer); an element with `data-markdown-from="<id>"` renders the JSON string in that script element.
 // - Order by drag and drop: the items of `<ol data-sortable="<path>">` carry `data-href`; dropping one posts the new
 //   order to the path (`action=order`, `href` in order).
+// - Backup files: `[data-backup-generator]` makes the content of one from its fields `subject` and `primary`, to copy
+//   or download.
 // - The image cropper of the Images page (cropper.ts).
 
 import { renderMarkdown } from '../../lib/postviewer/src/markdown'
@@ -188,6 +190,50 @@ for (const list of document.querySelectorAll<HTMLOListElement>('ol[data-sortable
     for (const href of hrefs) add('href', href!)
     document.body.append(form)
     form.submit()
+  })
+}
+
+// --- Backup files ---------------------------------------------------------------------------
+
+/** `https://<domain>/` for a domain or a URL of it, else undefined. */
+function originOf(input: string): string | undefined {
+  const raw = input.trim()
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+    const host = u.hostname.replace(/\.$/, '')
+    if (/^([a-z\d]([a-z\d-]*[a-z\d])?\.)+[a-z]([a-z\d-]*[a-z\d])?$/.test(host) && !u.username && !u.password) return `https://${host}/`
+  } catch { /* not a domain (yet) */ }
+}
+
+const generator = document.querySelector<HTMLElement>('[data-backup-generator]')
+if (generator) {
+  const NS = 'https://bigwide.net/ns/'
+  const find = <T extends HTMLElement>(selector: string) => generator.querySelector<T>(selector)!
+  const inputs = ['subject', 'primary'].map(name => find<HTMLInputElement>(`input[name="${name}"]`))
+  const file = find('[data-backup-file]'), copy = find('[data-backup-copy]'), moved = find('[data-backup-moved]')
+  const json = (value: unknown) => JSON.stringify(value, null, 2)
+  generator.addEventListener('input', () => {
+    const [subject, primary] = inputs.map(input => {
+      const origin = originOf(input.value)
+      input.setAttribute('aria-invalid', String(!origin))
+      return origin
+    })
+    const valid = !!subject && !!primary
+    file.textContent = valid ? json({ subject, links: [{ rel: `${NS}primary`, href: primary }] }) : 'Enter a domain, such as example.com.'
+    for (const b of generator.querySelectorAll('button')) b.disabled = !valid
+    moved.hidden = !valid || subject == primary
+    moved.querySelector('pre')!.textContent = valid ? json({ rel: `${NS}former-profile`, href: subject }) : ''
+  })
+  copy.addEventListener('click', async () => {
+    copy.textContent = await navigator.clipboard.writeText(`${file.textContent}\n`).then(() => 'Copied', () => 'Select the text to copy it')
+    setTimeout(() => copy.textContent = 'Copy', 2000)
+  })
+  find('[data-backup-download]').addEventListener('click', () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([`${file.textContent}\n`], { type: 'application/json' }))
+    a.download = 'backup.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   })
 }
 

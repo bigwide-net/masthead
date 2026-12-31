@@ -102,6 +102,7 @@ The editor is server-rendered HTML in the style of pups-ui, plus one script bund
 | Contact | `contact.vcf` as a form: email, phone, address, links |
 | Mentions | Recipients, rules, the log of the last 30 days |
 | People | Members, permissions, invitations |
+| Backup | Links to backup files on other hosts (Site Profiles, "Moving to another domain"), and a generator for their content; the redirect to a new domain, the former domains and the former addresses of the feeds. Whoever controls these can lead followers away, so this needs `settings` and a passkey |
 | History | Every change, with who made it and when. Restore an earlier version |
 | Preview | The profile as readers show it, rendered from the stored files |
 
