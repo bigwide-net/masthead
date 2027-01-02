@@ -69,7 +69,7 @@ New tests: passkey round-trips with a software authenticator (`test/authenticato
 In `masthead/`: `src/index.ts` (the two hosts), `env.ts`, `site.ts` (the Durable Object), `files.ts`, `hostmeta.ts`, `auth.ts`, `editor.ts`, `pages.ts`, `http.ts`, and `public/assets/` (stylesheet, passkey script).
 
 - **`wrangler.jsonc`:** R2 `FILES`, the `Site` Durable Object with SQLite, `global_fetch_strictly_public`, static assets, and the routes as a commented example to fill in.
-- **The website's domain:** the four files from R2 with `dataHeaders()`, CORS, ETags, `304`, `HEAD`, ranges, `OPTIONS`; `405` for other methods; `403` for service-worker requests. While R2 has no copy of a file, and for every other path, the request goes to the origin unchanged, without HSTS or other headers added.
+- **The website's domain:** the four files from R2 with `dataHeaders()`, CORS, ETags, `304`, `HEAD`, ranges, `OPTIONS`; `405` for other methods; `403` for service-worker requests. While R2 has no copy of a file, `404`.
 - **The Masthead host:** `/images/<name>` (only `.png`, `.jpg`, `.webp`), the editor, HSTS, HTTPS only.
 - **Files:** `writeFile()` writes only if the file is still at the ETag it names, and keeps the version it replaces in `history/<key>/` (50 per file, with who wrote it). `modifyText()` is read-modify-write that tries again on a conflict, after a random, growing wait. **Changed from the plan:** writes don't go through the Durable Object; R2's conditional writes make them safe, and a test with 8 concurrent changes of `host-meta.json` loses none.
 - **`host-meta.json`:** `updateHostMeta()` keeps everything it doesn't touch and refuses to change a file that isn't a valid JRD (`409`). A missing file starts as `{"links": []}`; the mention link comes with the endpoint in phase 5.
@@ -79,7 +79,7 @@ In `masthead/`: `src/index.ts` (the two hosts), `env.ts`, `site.ts` (the Durable
 
 **Tests:** 26, all passing (serving, `host-meta.json` and history, setup, sign-in and out, recovery, overview and import), with real passkey ceremonies. Storage is reset after each test (`test/setup.ts`).
 
-**To check on a real deployment:** that a subrequest from the Masthead host to the site's domain reaches the origin (Masthead would pass it on anyway while R2 has no copy, so the import works either way); passkeys with the site's domain as `rpId` in the main browsers. The overview fetches the origin for every file Masthead has no copy of, on every view; that is fine for four files, but could be cached later.
+**To check on a real deployment:** passkeys with the site's domain as `rpId` in the main browsers. The overview fetches the origin for every file Masthead has no copy of, on every view; that is fine for four files, but could be cached later.
 
 ## Phase 2: Profile editor ✓ (Dec 18, 2026)
 
@@ -327,7 +327,7 @@ Sign-in with Cloudflare Access (`src/access.ts`), as planned: confirmations stay
 | Recipients don't update their servers, so forwarding to Big Wide accounts stays rare | Email and webhooks work from phase 5. Big Wide recipients can be added unconfirmed |
 | Unchecked relaying amplifies junk webmentions to every recipient | Limits per source host and in total; the recipients' receivers drop what doesn't verify and have their own limits |
 | The `pups-core` extraction breaks pups-cloudflare | It is done in phase 0, before anything depends on it, and pups-cloudflare's test suite has to pass |
-| Taking over the routes breaks an existing `host-meta.json` | Origin passthrough until the first write, and the import on the welcome page |
+| Taking over the routes breaks an existing `host-meta.json` | Import the existing files before adding the four routes (README) |
 
 ## Open points
 

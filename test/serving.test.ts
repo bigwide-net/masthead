@@ -7,13 +7,15 @@ beforeEach(mockOrigin)
 afterEach(() => vi.restoreAllMocks())
 
 describe('the files on the website', () => {
-  it('come from the origin while Masthead has no copy, unchanged', async () => {
-    origin.set(`${SITE}/.well-known/about.md`, { body: '# The origin', headers: { 'content-type': 'text/markdown', 'x-origin': 'yes' } })
-    const res = await call(`${SITE}/.well-known/about.md`)
-    expect([res.status, await res.text(), res.headers.get('x-origin')]).toEqual([200, '# The origin', 'yes'])
-    expect(res.headers.has('strict-transport-security')).toBe(false)
-    expect((await call(`${SITE}/.well-known/contact.vcf`)).status).toBe(404)
-    expect(fetched).toEqual([`${SITE}/.well-known/about.md`, `${SITE}/.well-known/contact.vcf`])
+  it('are 404 while Masthead has no copy, with CORS, and never fetched from the origin', async () => {
+    origin.set(`${SITE}/.well-known/following.opml`, { body: '<opml/>' })
+    for (const key of ['host-meta.json', 'about.md', 'contact.vcf', 'following.opml'])
+      for (const method of ['GET', 'HEAD']) {
+        const res = await call(`${SITE}/.well-known/${key}`, { method })
+        expect([res.status, res.headers.get('access-control-allow-origin')], `${method} ${key}`).toEqual([404, '*'])
+      }
+    expect((await call(`${SITE}/.well-known/following.opml`, { method: 'OPTIONS' })).status).toBe(204)
+    expect(fetched).toEqual([])
   })
 
   it('come from R2 once Masthead has a copy, as data, with CORS and ETags', async () => {

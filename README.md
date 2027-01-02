@@ -8,7 +8,7 @@ A Big Wide profile for an organization's or a publication's existing website, ed
 
 | Host | What Masthead does there |
 | --- | --- |
-| Your website, e.g. `acme.example.org` | Answers for exactly four paths (Workers routes): `/.well-known/host-meta.json`, `about.md`, `contact.vcf`, `following.opml`. While Masthead has no copy of one of them, your website's own file is served, unchanged. |
+| Your website, e.g. `acme.example.org` | Answers for exactly four paths (Workers routes): `/.well-known/host-meta.json`, `about.md`, `contact.vcf`, `following.opml`. While Masthead has no copy of one of them, it answers `404`, even if your website has the file. |
 | The Masthead host, e.g. `masthead.acme.example.org` | The editor, the profile images (`/images/…`) and the mention endpoint (`/mention`). A custom domain of the Worker. |
 
 Your domain's DNS must be on Cloudflare, with the website proxied, because Workers routes need it.
@@ -33,7 +33,7 @@ npx wrangler deploy -c wrangler.local.jsonc
 
 Always pass `-c wrangler.local.jsonc`; git ignores the file, so updates never overwrite your settings.
 
-Then open `https://<MASTHEAD_HOST>/setup`, enter the bootstrap secret and your name, and create a passkey. You are the first admin. The overview shows the four files: what your website serves now, and whether Masthead has taken it over. **Import from your website** copies what your website serves, so you can edit it in Masthead.
+Then open `https://<MASTHEAD_HOST>/setup`, enter the bootstrap secret and your name, and create a passkey. You are the first admin. The overview shows the four files: what your website serves now, and whether Masthead has taken it over. **Import from your website** copies what your website serves, so you can edit it in Masthead. It works only before the four routes on your website's domain are active: if your website already has some of these files, deploy with only the `MASTHEAD_HOST` route first, import, then add the four routes and deploy again.
 
 ## The editor
 

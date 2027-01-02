@@ -144,11 +144,10 @@ async function serveStored(req: Request, key: string, env: Env, cacheControl = '
 }
 
 /**
- * One of the four files on the website's domain. While R2 has no copy, the request goes on to the origin unchanged:
- * taking over the routes doesn't break a file the website served before.
+ * One of the four files on the website's domain; 404 while R2 has no copy. It can't be passed on to the origin: with
+ * `global_fetch_strictly_public`, a request to the own zone goes through the Worker's routes and ends up here again.
  */
 export async function siteFile(req: Request, key: string, env: Env): Promise<Response> {
-  if (!await env.FILES.head(key)) return fetch(req)
   if (req.method == 'OPTIONS') return preflight()
   if (req.method != 'GET' && req.method != 'HEAD') return withCors(methodNotAllowed('GET, HEAD, OPTIONS').response())
   if (req.headers.get('service-worker')?.toLowerCase() == 'script') return withCors(new HttpError(403, 'forbidden', 'Not a service worker').response())
@@ -173,9 +172,8 @@ export async function image(req: Request, name: string, env: Env): Promise<Respo
 export type OriginFile = { ok: true; text: string } | { ok: false; reason: string }
 
 /**
- * Fetches one of the four files from the website. In front of the Masthead routes, a subrequest to the same zone goes
- * to the origin; if it reached Masthead instead, Masthead would pass it on to the origin itself, as long as R2 has no
- * copy, which is the only case in which this is called.
+ * Fetches one of the four files from the website. This reaches the origin only while the Workers routes for the files
+ * aren't active; after that, Masthead itself answers, with 404, as this is called only while R2 has no copy.
  */
 export async function fetchFromOrigin(s: Settings, key: string): Promise<OriginFile> {
   let res: Response
@@ -187,7 +185,7 @@ export async function fetchFromOrigin(s: Settings, key: string): Promise<OriginF
   } catch {
     return { ok: false, reason: "your website didn't answer" }
   }
-  if (res.status == 404 || res.status == 410) return { ok: false, reason: "your website doesn't have this file" }
+  if (res.status == 404 || res.status == 410) return { ok: false, reason: 'there is no file at this address' }
   if (res.status >= 300 && res.status < 400) return { ok: false, reason: 'your website redirects it elsewhere' }
   if (res.status != 200) return { ok: false, reason: `your website answered with an error (${res.status})` }
   // Many websites answer a missing file with their HTML error page and status 200.

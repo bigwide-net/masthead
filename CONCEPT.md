@@ -29,7 +29,7 @@ Masthead is a system of its own, not a PUPS server, and isn't bound by PUPS. Wha
 - **Only `host-meta.json` must be on the domain itself** (Site Profiles). Images and the mention endpoint may be anywhere. The SocialSpec files have fixed locations on the domain, so they are the other three routes.
 - **The editor gets its own origin.** Scripts on the website (a CMS, comment forms) can't reach it, and it may keep a cookie session.
 - **Requirement:** the zone is on Cloudflare and proxied. Without Cloudflare, the website's server reverse-proxies the four paths to the subdomain.
-- **Taking over safely.** As long as R2 has no copy of one of the four files, the Worker passes the request to the origin. Setup offers to import the files the origin serves.
+- **Taking over safely.** As long as R2 has no copy of one of the four files, the Worker answers `404`. It can't pass the request on to the origin, because `global_fetch_strictly_public` would send it back to the Worker. The overview offers to import the files the origin serves, as long as the four routes aren't active yet.
 
 ```
 acme.example.org/.well-known/{host-meta.json,about.md,contact.vcf,following.opml} ─┐

@@ -273,7 +273,7 @@ ${(o.messages ?? []).map(m => status(m)).join('\n')}
 ${profileHead(s, profile, actions)}
 <section class="files">
 <h2>Profile files</h2>
-<p>Masthead serves the files you save here. Your website still serves any files you haven’t imported.</p>
+<p>Masthead serves the files you save here. Once its routes are active, a file that isn’t in Masthead is “not found”, even if your website has one.</p>
 <ul>
 ${files.map(fileRow).join('\n')}
 </ul>

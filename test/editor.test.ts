@@ -144,7 +144,7 @@ describe('the overview and the import', () => {
     const page = await (await call('/', { cookie })).text()
     expect(page).toContain('On your site</span><small>Not imported yet')
     expect(page).toContain('Missing</span><small>your website answers with a web page, not the file')
-    expect(page).toContain("Missing</span><small>your website doesn&#39;t have this file")
+    expect(page).toContain("Missing</span><small>there is no file at this address")
     expect(page).toContain('Take over the 2 files your website serves now')
 
     const res = await call('/import', { ...form({}), cookie })
